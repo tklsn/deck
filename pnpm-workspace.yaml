@@ -1,3 +1,8 @@
 allowBuilds:
   electron-winstaller: true
   vue-demi: true
+onlyBuiltDependencies:
+  - electron
+  - electron-winstaller
+  - esbuild
+  - vue-demi

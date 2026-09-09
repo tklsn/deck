@@ -13,7 +13,6 @@
     "noUncheckedSideEffectImports": true,
 
     /* shadcn-vue */
-    "baseUrl": ".",
     "paths": {
       "@/*": ["./src/*"]
     }
