@@ -2,7 +2,7 @@
 import { Cloud, Monitor, Repeat } from "@lucide/vue";
 import { computed, ref } from "vue";
 import ProviderModelSelect from "@/components/ProviderModelSelect.vue";
-import { Button } from "@/components/ui/button";
+import Button from "#fobos-components/Button.vue";
 import { isLocal, type ProviderId } from "@/core/adapters/LLMsManagement/providers";
 import { providerLabel, t } from "@/lib/i18n";
 
@@ -30,7 +30,7 @@ const title = computed(() => {
         <p class="truncate text-sm font-bold">{{ title }}</p>
         <p class="text-xs text-muted-foreground">{{ t(local ? 'localHint' : 'cloudHint') }}</p>
       </div>
-      <Button type="button" variant="outline" size="sm" :aria-expanded="open" @click="open = !open"><Repeat />{{ t('change') }}</Button>
+      <Button type="button" variant="outlined" size="sm" :aria-expanded="open" @click="open = !open" class="[&_svg]:size-4"><Repeat />{{ t('change') }}</Button>
     </div>
     <div v-show="open || (!detecting && !ready)" class="space-y-3 border-t p-5">
       <ProviderModelSelect v-model:provider="provider" v-model:model="model" v-model:detecting="detecting" auto-detect :initial-provider="initialProvider" :initial-model="initialModel" />

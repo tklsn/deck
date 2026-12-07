@@ -2,7 +2,7 @@
 import { computed, onMounted, ref, watch } from "vue";
 import { Cloud, Cpu, Plug, Save } from "@lucide/vue";
 import StatusBadge from "#fobos-components/StatusBadge.vue";
-import { Button } from "@/components/ui/button";
+import Button from "#fobos-components/Button.vue";
 import {
   KEYED_PROVIDERS, PROVIDER_IDS, PROVIDERS, URL_PROVIDERS, isLocal,
   type ProviderId,
@@ -200,7 +200,7 @@ async function remove() {
         </label>
 
         <div class="mt-8 flex flex-wrap items-center gap-4">
-          <Button type="button" variant="outline" :disabled="testing || saving" @click="testConnection"><Plug />{{ t(testing ? 'testingConnection' : 'testConnection') }}</Button>
+          <Button type="button" variant="outlined" :disabled="testing || saving" @click="testConnection" class="[&_svg]:size-4"><Plug />{{ t(testing ? 'testingConnection' : 'testConnection') }}</Button>
           <StatusBadge v-if="answered" status="success" :label="answered" class="border border-current/30 py-1" />
         </div>
         <p v-if="error" role="alert" class="mt-3 text-sm text-danger">{{ error }}</p>
@@ -208,7 +208,7 @@ async function remove() {
 
         <div class="mt-6 flex items-center justify-end gap-3">
           <Button v-if="hasKey && keySaved" type="button" variant="ghost" :disabled="saving || testing" @click="remove">{{ t('removeKey') }}</Button>
-          <Button type="submit" class="w-[108px]" :disabled="saving || testing"><Save />{{ t('save') }}</Button>
+          <Button type="submit" class="[&_svg]:size-4 w-[108px]" :disabled="saving || testing"><Save />{{ t('save') }}</Button>
         </div>
       </form>
     </div>

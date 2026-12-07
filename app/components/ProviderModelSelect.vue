@@ -1,20 +1,17 @@
 <script setup lang="ts">
 import Input from "#fobos-components/Input.vue";
-import { Field, FieldError, FieldLabel } from "@/components/ui/field";
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectLabel,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import FormGroup from "#fobos-components/FormGroup.vue";
+import Label from "#fobos-components/Label.vue";
+import Button from "#fobos-components/Button.vue";
+import DropdownMenu from "#fobos-components/DropdownMenu.vue";
+import DropdownMenuContent from "#fobos-components/DropdownMenuContent.vue";
+import DropdownMenuItem from "#fobos-components/DropdownMenuItem.vue";
+import DropdownMenuTrigger from "#fobos-components/DropdownMenuTrigger.vue";
 import {
   useProviderModelSelect,
   type ProviderValue,
 } from "@/core/composables/useProviderModelSelect";
-import { Cloud, Cpu, KeyRound, LoaderCircle } from "@lucide/vue";
+import { Check, ChevronDown, Cloud, Cpu, KeyRound, LoaderCircle } from "@lucide/vue";
 import { t } from "@/lib/i18n";
 import { computed, onMounted, useId, watch } from "vue";
 
@@ -69,54 +66,40 @@ onMounted(() => {
 defineExpose({ detect, loadModels });
 
 const modelListId = useId();
+const modelInputId = useId();
 
-const selectedProvider = computed(() =>
-  providers.value.find((p) => p.value === provider.value),
+const selected = computed(() => providers.value.find((p) => p.value === provider.value));
+// O Select do Fobos não tem grupos nem ícones; o menu suspenso dá conta dos dois.
+const groups = computed(() =>
+  [true, false]
+    .map((local) => ({ label: t(local ? "local" : "cloud"), items: providers.value.filter((p) => p.local === local) }))
+    .filter((group) => group.items.length),
 );
-
-const groups = computed(() => [
-  { label: t("local"), items: providers.value.filter((p) => p.local) },
-  { label: t("cloud"), items: providers.value.filter((p) => !p.local) },
-]);
 </script>
 
 <template>
-  <Field>
-    <FieldLabel>{{ t("provider") }}</FieldLabel>
-    <Select v-model="provider" :disabled="detecting">
-      <SelectTrigger :aria-label="t('provider')" :aria-invalid="!!providerError">
-        <SelectValue :placeholder="t('select')">
-          <div
-            v-if="provider && selectedProvider"
-            class="flex items-center gap-2"
-          >
-            <component :is="selectedProvider.local ? Cpu : Cloud" class="h-4 w-4" aria-hidden="true" />
-            <span>{{ selectedProvider.label }}</span>
-          </div>
-        </SelectValue>
-      </SelectTrigger>
-      <SelectContent position="item-aligned">
-        <SelectGroup v-for="group in groups" :key="group.label">
-          <SelectLabel>{{ group.label }}</SelectLabel>
-          <SelectItem
-            v-for="option in group.items"
-            :key="option.value"
-            :value="option.value"
-            :disabled="!option.enabled"
-          >
-            <div class="flex items-center gap-2">
-              <component :is="option.local ? Cpu : Cloud" class="h-4 w-4" aria-hidden="true" />
-              <span>{{ option.label }}</span>
-              <span
-                v-if="!option.enabled"
-                class="text-muted-foreground text-xs"
-                >{{ option.local ? t("missingLocal") : t("missingConfig") }}</span
-              >
-            </div>
-          </SelectItem>
-        </SelectGroup>
-      </SelectContent>
-    </Select>
+  <FormGroup class="w-full gap-3" :error="providerError">
+    <Label>{{ t("provider") }}</Label>
+    <DropdownMenu>
+      <DropdownMenuTrigger as-child>
+        <Button variant="outlined" class="w-full justify-start font-normal [&_svg]:size-4" :disabled="detecting" :aria-label="`${t('provider')}: ${selected?.label ?? t('select')}`" :aria-invalid="!!providerError">
+          <component :is="selected.local ? Cpu : Cloud" v-if="selected" aria-hidden="true" />
+          <span class="flex-1 truncate text-left">{{ selected?.label ?? t('select') }}</span>
+          <ChevronDown class="opacity-50" aria-hidden="true" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent class="z-[60] max-h-72 w-(--reka-dropdown-menu-trigger-width)">
+        <template v-for="group in groups" :key="group.label">
+          <p class="px-2 py-1.5 text-xs text-muted-foreground">{{ group.label }}</p>
+          <DropdownMenuItem v-for="option in group.items" :key="option.value" :disabled="!option.enabled" @select="provider = option.value">
+            <component :is="option.local ? Cpu : Cloud" aria-hidden="true" />
+            <span class="truncate">{{ option.label }}</span>
+            <span v-if="!option.enabled" class="text-xs text-muted-foreground">{{ option.local ? t("missingLocal") : t("missingConfig") }}</span>
+            <Check v-if="option.value === provider" class="ml-auto" />
+          </DropdownMenuItem>
+        </template>
+      </DropdownMenuContent>
+    </DropdownMenu>
     <p
       v-if="detecting"
       class="text-muted-foreground flex items-center gap-1.5 text-xs"
@@ -124,12 +107,11 @@ const groups = computed(() => [
       <LoaderCircle class="h-3 w-3 animate-spin" />
       {{ t("detecting") }}
     </p>
-    <FieldError v-if="providerError" :errors="[providerError]" />
-  </Field>
+  </FormGroup>
 
-  <Field>
-    <FieldLabel>{{ t("model") }}</FieldLabel>
-    <Input class="deck-fobos-muted" v-model="model" :list="modelListId" :placeholder="t('selectModel')" :aria-label="t('model')" :disabled="!provider || detecting || loadingModels || apiKeyMissing" :aria-invalid="!!modelError" />
+  <FormGroup class="w-full gap-3" :error="modelError">
+    <Label :for="modelInputId">{{ t("model") }}</Label>
+    <Input :id="modelInputId" class="deck-fobos-muted" v-model="model" :list="modelListId" :placeholder="t('selectModel')" :aria-label="t('model')" :disabled="!provider || detecting || loadingModels || apiKeyMissing" :aria-invalid="!!modelError" />
     <datalist :id="modelListId">
       <option v-for="m in availableModels" :key="m.id" :value="m.id">{{ m.name }}</option>
     </datalist>
@@ -149,6 +131,5 @@ const groups = computed(() => [
     >
       {{ t("noModels") }}
     </p>
-    <FieldError v-if="modelError" :errors="[modelError]" />
-  </Field>
+  </FormGroup>
 </template>

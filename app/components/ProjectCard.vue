@@ -2,7 +2,10 @@
 import { Ellipsis } from "@lucide/vue";
 import { computed } from "vue";
 import StatusBadge from "#fobos-components/StatusBadge.vue";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import DropdownMenu from "#fobos-components/DropdownMenu.vue";
+import DropdownMenuContent from "#fobos-components/DropdownMenuContent.vue";
+import DropdownMenuItem from "#fobos-components/DropdownMenuItem.vue";
+import DropdownMenuTrigger from "#fobos-components/DropdownMenuTrigger.vue";
 import { isProviderId } from "@/core/adapters/LLMsManagement/providers";
 import type { StarterProjectRecord } from "@/core/database/StarterProjectDB";
 import type { AIStatus } from "@/core/domain/AIStatus";
