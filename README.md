@@ -33,7 +33,7 @@ Project creation form. The user provides:
 - **Title** — project name
 - **Prompt** — free-form description of the idea (no format restrictions)
 - **Language** — output language for all generated artifacts (e.g. `pt-BR`, `en-US`)
-- **AI Provider** — provider to use for generation (OpenAI, Anthropic, OpenRouter, Ollama, LM Studio)
+- **AI Provider** — provider to use for generation (cloud, local or any OpenAI-compatible API; see [Supported AI providers](#supported-ai-providers))
 - **Model** — specific model from the selected provider
 
 ---
@@ -131,13 +131,13 @@ https://github.com/user-attachments/assets/ff221b8b-78ce-4632-ad83-bd39543690d3
 
 ## Supported AI providers
 
-| Provider   | Models                     |
-| ---------- | -------------------------- |
-| OpenAI     | GPT-4o, o1, o3-mini        |
-| Anthropic  | Claude Opus, Sonnet, Haiku |
-| OpenRouter | Any model                  |
-| Ollama     | Any local model            |
-| LM Studio  | Any local model            |
+| Where | Providers | What you configure |
+| ----- | --------- | ------------------ |
+| Cloud | OpenAI, Anthropic, Google Gemini, OpenRouter, OpenCode Zen (Chat Completions models), Groq, DeepSeek, Mistral, xAI | API key |
+| Your machine | Ollama, LM Studio, llama.cpp (`llama-server`), Jan, vLLM | nothing (default URL), or another URL on your network |
+| Any OpenAI-compatible API | Together, Fireworks, Azure OpenAI, LocalAI... | URL, and an API key if the server asks for one |
+
+Models are listed from each provider's own `/models` endpoint, so new models show up without an app update. All providers speak the OpenAI-compatible Chat Completions API through `@tklsn/generation-core`.
 
 Bring your own API key. Keys are encrypted with the OS keychain via Electron's `safeStorage`.
 
