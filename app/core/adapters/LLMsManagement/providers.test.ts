@@ -35,7 +35,7 @@ describe("registro de provedores", () => {
     }
   });
 
-  it.each(PROVIDER_IDS.filter((id) => id !== "custom"))("%s: URL https/http terminada em / e modo coerente", (id) => {
+  it.each(PROVIDER_IDS.filter((id) => id !== "custom" && id !== "opencodeServer"))("%s: URL https/http terminada em / e modo coerente", (id) => {
     const def = PROVIDERS[id];
     const opts = optionsOf(createLLMProvider(id, { apiKey: "k" }));
     expect(opts.baseURL).toBe(def.url);

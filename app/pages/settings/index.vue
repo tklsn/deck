@@ -30,7 +30,7 @@ const showAll = ref(false);
 const found = ref<Partial<Record<ProviderId, number | null>>>({});
 const keyed = ref<Partial<Record<ProviderId, string>>>({});
 const keyLast = computed(() => keyed.value[selected.value]?.slice(-4) ?? "");
-const featured: ProviderId[] = ["ollama", "lmstudio", "openai", "anthropic", "gemini", "openrouter", "groq"];
+const featured: ProviderId[] = ["ollama", "lmstudio", "opencodeServer", "openai", "anthropic", "gemini", "openrouter", "groq"];
 const groups = computed(() => [true, false].map((machine) => ({
   label: t(machine ? "onMachine" : "inCloud"),
   items: providers.filter((id) => isLocal(id) === machine && id !== "custom" && (showAll.value || featured.includes(id) || id === selected.value)),

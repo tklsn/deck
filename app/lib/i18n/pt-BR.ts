@@ -177,6 +177,7 @@ export default {
     deepseek: "Modelos DeepSeek.",
     mistral: "Modelos da Mistral AI.",
     xai: "Modelos Grok da xAI.",
+    opencodeServer: "Usa o «opencode serve --cors app://deck» deste computador. A chave é a senha do servidor; a ideia segue para o provedor do modelo.",
     custom: "Qualquer API compatível com a da OpenAI (Together, Fireworks, Azure OpenAI, LocalAI...).",
     ollama: "Modelos rodando no Ollama.",
     lmstudio: "Servidor local do LM Studio.",

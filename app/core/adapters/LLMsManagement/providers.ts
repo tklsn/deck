@@ -3,6 +3,7 @@
 // nenhum SDK novo. As URLs dos provedores na nuvem são as do sofia-app
 // (server/adapters/generation/providers.ts).
 import { OpenAICompatibleProvider, type Provider } from "@tklsn/generation-core";
+import { createOpenCodeProvider } from "./OpenCodeServerProvider";
 
 type StructuredMode = ConstructorParameters<typeof OpenAICompatibleProvider>[0]["structuredMode"];
 
@@ -92,6 +93,14 @@ export const PROVIDERS = {
     icon: "lucide:bot",
     placeholder: "xai-...",
   },
+  // Não é `local`: pede a senha do servidor, e a ideia segue para o provedor do modelo.
+  opencodeServer: {
+    label: "OpenCode (neste computador)",
+    url: "http://127.0.0.1:4096/",
+    structuredMode: "json_schema", // não usado: ver OpenCodeServerProvider
+    icon: "simple-icons:opencode",
+    placeholder: "senha do opencode serve",
+  },
   custom: {
     label: "Endpoint compatível",
     url: "",
@@ -157,7 +166,7 @@ export function isLocal(id: ProviderId): boolean {
 export const KEYED_PROVIDERS = PROVIDER_IDS.filter((id) => !isLocal(id));
 
 /** Provedores cuja URL o usuário pode trocar: os locais e o `custom`. */
-export const URL_PROVIDERS = PROVIDER_IDS.filter((id) => isLocal(id) || id === "custom");
+export const URL_PROVIDERS = PROVIDER_IDS.filter((id) => isLocal(id) || id === "custom" || id === "opencodeServer");
 
 export interface ProviderConnection {
   apiKey?: string | null;
@@ -189,6 +198,7 @@ export function createLLMProvider(id: ProviderId, conn: ProviderConnection = {})
   const def: ProviderDef = PROVIDERS[id];
   const baseURL = resolveBaseURL(id, conn.baseURL);
   if (!baseURL) throw new Error(`O provedor "${def.label}" precisa de uma URL nas configurações.`);
+  if (id === "opencodeServer") return createOpenCodeProvider(baseURL, conn.apiKey ?? "", conn.fetch);
   return new OpenAICompatibleProvider({
     baseURL,
     // Servidores locais ignoram a chave, mas o SDK exige uma.
