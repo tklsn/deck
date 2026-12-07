@@ -2,10 +2,7 @@ import type {
   LocalLLMModel,
   LocalLLMModelsPort,
 } from "../../ports/UtilsAndLLMs/LocalLLMModelsPort";
-import {
-  EXTERNAL_LLM_DEFAULTS,
-  type ExternalLLMProvider,
-} from "./externalLLMDefaults";
+import { resolveBaseURL, type ProviderId } from "./providers";
 
 interface OpenAIModelsResponse {
   data: Array<{ id: string }>;
@@ -26,12 +23,14 @@ async function mainProcessGet<T>(url: string, headers: Record<string, string>): 
 }
 
 export class ExternalLLMModelsAdapter implements LocalLLMModelsPort {
-  private provider: ExternalLLMProvider;
+  private provider: ProviderId;
   private apiKey: string;
+  private baseURL: string;
 
-  constructor(provider: ExternalLLMProvider, apiKey: string) {
+  constructor(provider: ProviderId, apiKey: string, baseURL?: string | null) {
     this.provider = provider;
     this.apiKey = apiKey;
+    this.baseURL = resolveBaseURL(provider, baseURL);
   }
 
   async listModels(): Promise<LocalLLMModel[]> {
@@ -45,7 +44,7 @@ export class ExternalLLMModelsAdapter implements LocalLLMModelsPort {
   }
 
   private async _listOpenRouterModels(): Promise<LocalLLMModel[]> {
-    const url = `${EXTERNAL_LLM_DEFAULTS.openrouter.url}models`;
+    const url = `${this.baseURL}models`;
     const data = await mainProcessGet<OpenRouterModelsResponse>(url, {
       Authorization: `Bearer ${this.apiKey}`,
     });
@@ -53,16 +52,16 @@ export class ExternalLLMModelsAdapter implements LocalLLMModelsPort {
   }
 
   private async _listOpenAICompatibleModels(): Promise<LocalLLMModel[]> {
-    const url = `${EXTERNAL_LLM_DEFAULTS[this.provider].url}models`;
-    const data = await mainProcessGet<OpenAIModelsResponse>(url, {
-      Authorization: `Bearer ${this.apiKey}`,
-    });
+    const url = `${this.baseURL}models`;
+    // O `custom` pode não pedir chave.
+    const headers: Record<string, string> = this.apiKey ? { Authorization: `Bearer ${this.apiKey}` } : {};
+    const data = await mainProcessGet<OpenAIModelsResponse>(url, headers);
     return data.data.map((m) => ({ id: m.id, name: m.id }));
   }
 
   private async _listAnthropicModels(): Promise<LocalLLMModel[]> {
     const data = await mainProcessGet<AnthropicModelsResponse>(
-      "https://api.anthropic.com/v1/models",
+      `${this.baseURL}models`,
       {
         "x-api-key": this.apiKey,
         "anthropic-version": "2023-06-01",

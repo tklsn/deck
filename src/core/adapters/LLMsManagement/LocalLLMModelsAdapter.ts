@@ -3,18 +3,21 @@ import type {
   LocalLLMModel,
   LocalLLMModelsPort,
 } from "../../ports/UtilsAndLLMs/LocalLLMModelsPort";
-import {
-  resolveLocalLLMBaseURL,
-  type LocalLLMConfig,
-} from "./localLLMDefaults";
+import { resolveBaseURL, type ProviderId } from "./providers";
+
+export interface LocalLLMConfig {
+  provider: ProviderId;
+  /** URL escolhida pelo usuário; sem ela, a padrão do provedor. */
+  baseURL?: string | null;
+}
 
 export class LocalLLMModelsAdapter implements LocalLLMModelsPort {
   private client: OpenAI;
 
   constructor(config: LocalLLMConfig) {
     this.client = new OpenAI({
-      baseURL: resolveLocalLLMBaseURL(config),
-      apiKey: config.apiKey ?? config.provider,
+      baseURL: resolveBaseURL(config.provider, config.baseURL),
+      apiKey: config.provider, // servidores locais ignoram a chave, mas o SDK exige uma
       dangerouslyAllowBrowser: true,
     });
   }

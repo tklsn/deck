@@ -3,7 +3,6 @@
 // e grava de volta cada mudança, no mesmo formato de antes (as telas não mudam).
 import {
   DOCUMENT_KINDS,
-  createProvider,
   createState,
   exportProject,
   importProject,
@@ -14,18 +13,17 @@ import {
   type PipelineOptions,
   type PipelineState,
   type Provider,
-  type ProviderName,
 } from "@tklsn/generation-core";
+import { createLLMProvider, isLocal, isProviderId } from "../adapters/LLMsManagement/providers";
 import { starterProjectDB as db } from "../database/StarterProjectDB";
 import type { GenerationErrorInfo } from "../domain/GenerationErrorInfo";
 import { describeGenerationError } from "./generation_errors";
-import { getApiKey } from "./provider_settings";
+import { getApiKey, getBaseUrl } from "./provider_settings";
 
 // Modelo padrão que o deck usava quando o projeto não tinha modelo.
 const DEFAULT_MODEL = "openai/gpt-4o-mini";
 const PROGRESS_FLUSH_MS = 300;
 const STATUS_KEYS = [...DOCUMENT_KINDS, "epics"] as const;
-const EXTERNAL = ["openai", "anthropic", "openrouter"];
 
 const byCreatedAt = <T extends { createdAt?: Date }>(a: T, b: T) =>
   new Date(a.createdAt ?? 0).getTime() - new Date(b.createdAt ?? 0).getTime();
@@ -192,8 +190,11 @@ export async function saveState(
 }
 
 function providerFor(state: PipelineState) {
-  const name = (state.provider ?? "ollama") as ProviderName;
-  return createProvider({ provider: name, apiKey: EXTERNAL.includes(name) ? getApiKey(name) : null });
+  const id = isProviderId(state.provider) ? state.provider : "ollama";
+  return createLLMProvider(id, {
+    apiKey: isLocal(id) ? null : getApiKey(id),
+    baseURL: getBaseUrl(id),
+  });
 }
 
 /**
