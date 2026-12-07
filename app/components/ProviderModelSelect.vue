@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Input from "#fobos-components/Input.vue";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import {
   Select,
@@ -15,7 +16,7 @@ import {
 } from "@/core/composables/useProviderModelSelect";
 import { Cloud, Cpu, KeyRound, LoaderCircle } from "@lucide/vue";
 import { t } from "@/lib/i18n";
-import { computed, onMounted, watch } from "vue";
+import { computed, onMounted, useId, watch } from "vue";
 
 const provider = defineModel<ProviderValue | undefined | "">("provider", {
   default: undefined,
@@ -67,6 +68,8 @@ onMounted(() => {
 
 defineExpose({ detect, loadModels });
 
+const modelListId = useId();
+
 const selectedProvider = computed(() =>
   providers.value.find((p) => p.value === provider.value),
 );
@@ -81,7 +84,7 @@ const groups = computed(() => [
   <Field>
     <FieldLabel>{{ t("provider") }}</FieldLabel>
     <Select v-model="provider" :disabled="detecting">
-      <SelectTrigger :aria-invalid="!!providerError">
+      <SelectTrigger :aria-label="t('provider')" :aria-invalid="!!providerError">
         <SelectValue :placeholder="t('select')">
           <div
             v-if="provider && selectedProvider"
@@ -126,19 +129,10 @@ const groups = computed(() => [
 
   <Field>
     <FieldLabel>{{ t("model") }}</FieldLabel>
-    <Select
-      v-model="model"
-      :disabled="loadingModels || availableModels.length === 0"
-    >
-      <SelectTrigger :aria-invalid="!!modelError">
-        <SelectValue :placeholder="t('selectModel')" />
-      </SelectTrigger>
-      <SelectContent position="item-aligned">
-        <SelectItem v-for="m in availableModels" :key="m.id" :value="m.id">
-          {{ m.name }}
-        </SelectItem>
-      </SelectContent>
-    </Select>
+    <Input class="deck-fobos-muted" v-model="model" :list="modelListId" :placeholder="t('selectModel')" :aria-label="t('model')" :disabled="!provider || detecting || loadingModels || apiKeyMissing" :aria-invalid="!!modelError" />
+    <datalist :id="modelListId">
+      <option v-for="m in availableModels" :key="m.id" :value="m.id">{{ m.name }}</option>
+    </datalist>
     <p v-if="loadingModels" class="text-muted-foreground text-xs">
       {{ t("loadingModels") }}
     </p>

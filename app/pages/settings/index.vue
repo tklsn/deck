@@ -1,340 +1,169 @@
 <script setup lang="ts">
+import { computed, ref, watch } from "vue";
+import { Cloud, Cpu, Eye, EyeOff, KeyRound, Plug } from "@lucide/vue";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import Input from "#fobos-components/Input.vue";
 import {
-  PROVIDERS,
-  PROVIDER_IDS,
-  isLocal,
+  KEYED_PROVIDERS, PROVIDER_IDS, PROVIDERS, URL_PROVIDERS, isLocal,
   type ProviderId,
 } from "@/core/adapters/LLMsManagement/providers";
+import { listProviderModels } from "@/core/services/provider_models";
 import {
-  getApiKey,
-  getBaseUrl,
-  removeApiKey,
-  setApiKey,
-  setBaseUrl,
+  getApiKey, getBaseUrl, getDefaultModel, removeApiKey, setApiKey, setBaseUrl, setDefaultModel,
 } from "@/core/services/provider_settings";
-import { Icon } from "@iconify/vue";
-import { computed, onMounted, ref } from "vue";
+import type { LocalLLMModel } from "@/core/ports/UtilsAndLLMs/LocalLLMModelsPort";
+import { t, providerDescription, providerLabel } from "@/lib/i18n";
 
-interface KeyEntry {
-  id: ProviderId;
-  configured: boolean;
-  inputValue: string;
-  showKey: boolean;
-  saved: boolean;
-}
+const providers = [...PROVIDER_IDS.filter(isLocal), ...KEYED_PROVIDERS];
+const selected = ref<ProviderId>(providers[0]!);
+const local = computed(() => isLocal(selected.value));
+const hasKey = computed(() => KEYED_PROVIDERS.includes(selected.value));
+const hasUrl = computed(() => URL_PROVIDERS.includes(selected.value));
+const connected = ref<Partial<Record<ProviderId, boolean>>>({});
+const url = ref("");
+const key = ref("");
+const model = ref("");
+const models = ref<LocalLLMModel[]>([]);
+const keySaved = ref(false);
+const showKey = ref(false);
+const testing = ref(false);
+const saving = ref(false);
+const feedback = ref("");
+const error = ref("");
+let currentTest = 0;
 
-interface UrlEntry {
-  id: ProviderId;
-  inputValue: string;
-  saved: boolean;
-  error: string;
-}
+watch(selected, (id) => {
+  currentTest++;
+  testing.value = false;
+  feedback.value = "";
+  error.value = "";
+  url.value = getBaseUrl(id) ?? "";
+  key.value = "";
+  keySaved.value = Boolean(getApiKey(id));
+  showKey.value = false;
+  model.value = getDefaultModel(id);
+  models.value = [];
+}, { immediate: true });
 
-const CLOUD_IDS = PROVIDER_IDS.filter((id) => !isLocal(id) && id !== "custom");
-const LOCAL_IDS = PROVIDER_IDS.filter(isLocal);
-
-const keys = ref<KeyEntry[]>(
-  [...CLOUD_IDS, "custom" as const].map((id) => ({
-    id,
-    configured: false,
-    inputValue: "",
-    showKey: false,
-    saved: false,
-  })),
-);
-const cloud = computed(() => keys.value.filter((k) => k.id !== "custom"));
-const customKey = computed(() => keys.value.find((k) => k.id === "custom")!);
-
-const urls = ref<UrlEntry[]>(
-  [...LOCAL_IDS, "custom" as const].map((id) => ({ id, inputValue: "", saved: false, error: "" })),
-);
-const localUrls = computed(() => urls.value.filter((u) => u.id !== "custom"));
-const customUrl = computed(() => urls.value.find((u) => u.id === "custom")!);
-
-const configuredCount = computed(() => cloud.value.filter((p) => p.configured).length);
-
-onMounted(() => {
-  for (const k of keys.value) k.configured = getApiKey(k.id) !== null;
-  for (const u of urls.value) u.inputValue = getBaseUrl(u.id) ?? "";
-});
-
-function flashSaved(entry: { saved: boolean }) {
-  entry.saved = true;
-  setTimeout(() => (entry.saved = false), 2000);
-}
-
-async function saveKey(k: KeyEntry) {
-  const key = k.inputValue.trim();
-  if (!key) return;
-  await setApiKey(k.id, key);
-  k.configured = true;
-  k.inputValue = "";
-  k.showKey = false;
-  flashSaved(k);
-}
-
-async function removeKey(k: KeyEntry) {
-  await removeApiKey(k.id);
-  k.configured = false;
-  k.inputValue = "";
-  k.showKey = false;
-}
-
-function saveUrl(u: UrlEntry) {
-  const value = u.inputValue.trim();
-  u.error = "";
-  if (value) {
-    try {
-      const parsed = new URL(value);
-      if (parsed.protocol !== "http:" && parsed.protocol !== "https:") throw new Error();
-    } catch {
-      u.error = "Use uma URL completa, começando com http:// ou https://.";
-      return;
-    }
+function validUrl(value: string): boolean {
+  if (!value) return selected.value !== "custom";
+  try {
+    return ["http:", "https:"].includes(new URL(value).protocol);
+  } catch {
+    return false;
   }
-  setBaseUrl(u.id, value);
-  flashSaved(u);
 }
 
-function maskedPreview(id: ProviderId): string {
-  const key = getApiKey(id);
-  if (!key) return "";
-  return key.slice(0, 8) + "••••••••••••••••";
+function checkForm(checkCredentials = false) {
+  error.value = "";
+  feedback.value = "";
+  if (hasUrl.value && !validUrl(url.value.trim())) error.value = t("invalidUrl");
+  else if (checkCredentials && hasKey.value && selected.value !== "custom" && !key.value.trim() && !keySaved.value) error.value = t("missingApiKey");
+  return !error.value;
+}
+
+async function testConnection() {
+  if (testing.value || !checkForm(true)) return;
+  const id = selected.value;
+  const attempt = ++currentTest;
+  testing.value = true;
+  models.value = [];
+  try {
+    const result = await listProviderModels(id, key.value.trim() || getApiKey(id), url.value.trim());
+    if (attempt !== currentTest) return;
+    models.value = result;
+    connected.value[id] = true;
+    feedback.value = t(result.length ? "connectionOk" : "connectionNoModels");
+  } catch {
+    if (attempt !== currentTest) return;
+    connected.value[id] = false;
+    error.value = t("connectionError");
+  } finally {
+    if (attempt === currentTest) testing.value = false;
+  }
+}
+
+async function save() {
+  if (saving.value || !checkForm()) return;
+  const id = selected.value;
+  const newKey = key.value.trim();
+  saving.value = true;
+  try {
+    if (hasKey.value && newKey) await setApiKey(id, newKey);
+    if (hasUrl.value) setBaseUrl(id, url.value);
+    setDefaultModel(id, model.value);
+    keySaved.value = Boolean(getApiKey(id));
+    key.value = "";
+    showKey.value = false;
+    delete connected.value[id];
+    feedback.value = t("saved");
+  } catch {
+    error.value = t("saveError");
+  } finally {
+    saving.value = false;
+  }
+}
+
+async function remove() {
+  error.value = "";
+  feedback.value = "";
+  const id = selected.value;
+  try {
+    await removeApiKey(id);
+    keySaved.value = false;
+    delete connected.value[id];
+    feedback.value = t("keyRemoved");
+  } catch {
+    error.value = t("saveError");
+  }
 }
 </script>
 
 <template>
-  <main class="min-h-full w-full p-6 lg:p-8">
-    <div class="mx-auto flex max-w-2xl flex-col gap-8">
-      <!-- Header -->
-      <div class="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <div class="mb-1 flex items-center gap-2.5">
-            <div class="bg-muted rounded-lg p-1.5">
-              <Icon icon="lucide:key-round" class="text-muted-foreground h-4 w-4" />
-            </div>
-            <h1 class="text-lg font-semibold tracking-tight">Provedores de IA</h1>
+  <div class="grid flex-1 gap-0 sm:grid-cols-[13rem_minmax(0,1fr)]">
+    <nav class="max-h-48 space-y-1 overflow-auto border-b p-3 sm:max-h-none sm:border-r sm:border-b-0" :aria-label="t('providers')">
+      <Button v-for="id in providers" :key="id" :disabled="saving" variant="ghost" class="w-full justify-start" :class="{ 'bg-primary-soft text-primary-soft-foreground': selected === id }" :aria-pressed="selected === id" @click="selected = id">
+        <component :is="isLocal(id) ? Cpu : Cloud" />
+        <span class="flex-1 truncate text-left">{{ providerLabel(id) }}</span>
+        <span v-if="connected[id] !== undefined" class="size-2 rounded-full" :class="connected[id] ? 'bg-primary' : 'bg-danger'" :aria-label="t(connected[id] ? 'connectionOk' : 'connectionError')" />
+      </Button>
+    </nav>
+    <section class="p-5 sm:p-7">
+      <header class="mb-6 space-y-1">
+        <h2 class="flex items-center gap-2 text-lg font-semibold">
+          <component :is="local ? Cpu : Cloud" class="size-5 text-primary" />{{ providerLabel(selected) }}
+        </h2>
+        <p class="text-sm text-muted-foreground">{{ providerDescription(selected) }}</p>
+      </header>
+      <form class="max-w-lg space-y-4" @submit.prevent="save">
+        <label v-if="hasUrl" class="grid gap-2 text-sm font-medium">
+          {{ t('apiUrl') }}
+          <Input class="deck-fobos-muted" v-model="url" type="url" autocomplete="off" :placeholder="PROVIDERS[selected].placeholder" :disabled="saving || testing" />
+        </label>
+        <div v-if="hasKey" class="space-y-2">
+          <label for="provider-key" class="flex items-center gap-2 text-sm font-medium">
+            <KeyRound class="size-4" />{{ t(selected === 'custom' ? 'optionalKey' : 'apiKey') }}
+          </label>
+          <div class="flex gap-2">
+            <Input class="deck-fobos-muted" id="provider-key" v-model="key" :type="showKey ? 'text' : 'password'" autocomplete="off" :placeholder="keySaved ? '••••••••' : selected === 'custom' ? undefined : PROVIDERS[selected].placeholder" :disabled="saving || testing" />
+            <Button size="icon" variant="outline" type="button" :aria-label="t(showKey ? 'hideKey' : 'showKey')" :title="t(showKey ? 'hideKey' : 'showKey')" @click="showKey = !showKey"><component :is="showKey ? EyeOff : Eye" /></Button>
           </div>
-          <p class="text-muted-foreground ml-0.5 text-sm">
-            Chaves dos provedores na nuvem e endereços dos servidores na sua máquina.
-          </p>
+          <Button v-if="keySaved" type="button" variant="destructive" size="sm" :disabled="saving || testing" @click="remove">{{ t('removeKey') }}</Button>
         </div>
-        <div class="text-muted-foreground bg-muted flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs">
-          <span
-            class="h-1.5 w-1.5 rounded-full"
-            :class="configuredCount > 0 ? 'bg-primary' : 'bg-muted-foreground/40'"
-          />
-          {{ configuredCount }}/{{ cloud.length }} com chave
+        <label class="grid gap-2 text-sm font-medium">
+          {{ t('defaultModel') }}
+          <Input class="deck-fobos-muted" v-model="model" list="provider-models" :placeholder="t('selectModel')" :disabled="saving || testing" />
+          <datalist id="provider-models">
+            <option v-for="entry in models" :key="entry.id" :value="entry.id">{{ entry.name }}</option>
+          </datalist>
+        </label>
+        <div class="flex flex-wrap gap-2">
+          <Button type="submit" :disabled="saving || testing">{{ t('save') }}</Button>
+          <Button type="button" variant="outline" :disabled="testing || saving" @click="testConnection"><Plug />{{ t(testing ? 'testingConnection' : 'testConnection') }}</Button>
         </div>
-      </div>
-
-      <!-- Nuvem -->
-      <section class="flex flex-col gap-3" aria-labelledby="cloud-title">
-        <h2 id="cloud-title" class="text-sm font-semibold">Na nuvem</h2>
-        <div
-          v-for="p in cloud"
-          :key="p.id"
-          class="bg-card rounded-xl border transition-colors duration-200"
-          :class="p.configured ? 'border-primary/30' : 'border-border'"
-        >
-          <div class="flex items-center justify-between gap-3 px-5 py-4">
-            <div class="flex min-w-0 items-center gap-3">
-              <div class="bg-background border-border/60 rounded-lg border p-2 shadow-xs">
-                <Icon
-                  :icon="PROVIDERS[p.id].icon"
-                  class="h-4 w-4"
-                  :class="p.configured ? 'text-foreground' : 'text-muted-foreground'"
-                  aria-hidden="true"
-                />
-              </div>
-              <div class="min-w-0">
-                <div class="flex items-center gap-2">
-                  <span class="text-sm font-medium">{{ PROVIDERS[p.id].label }}</span>
-                  <span
-                    v-if="p.configured"
-                    class="border-primary/30 bg-primary/10 text-foreground inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-[10px] font-medium"
-                  >
-                    <Icon icon="lucide:check" class="h-2.5 w-2.5" aria-hidden="true" />
-                    Ativa
-                  </span>
-                </div>
-                <p class="text-muted-foreground mt-0.5 text-xs">{{ PROVIDERS[p.id].description }}</p>
-              </div>
-            </div>
-            <button
-              v-if="p.configured"
-              class="text-muted-foreground hover:text-destructive hover:bg-destructive/10 cursor-pointer rounded-md p-1.5 transition-colors duration-150"
-              :aria-label="`Remover chave de ${PROVIDERS[p.id].label}`"
-              title="Remover chave"
-              @click="removeKey(p)"
-            >
-              <Icon icon="lucide:trash-2" class="h-3.5 w-3.5" />
-            </button>
-          </div>
-
-          <div class="bg-border h-px" />
-
-          <div class="space-y-3 px-5 py-4">
-            <div
-              v-if="p.configured"
-              class="bg-muted/50 border-border/50 flex items-center gap-2 rounded-lg border px-3 py-2"
-            >
-              <Icon icon="lucide:lock-keyhole" class="text-muted-foreground h-3.5 w-3.5 shrink-0" />
-              <span class="text-muted-foreground flex-1 truncate font-mono text-xs tracking-widest">
-                {{ maskedPreview(p.id) }}
-              </span>
-              <span class="text-muted-foreground shrink-0 text-[10px]">armazenada</span>
-            </div>
-
-            <div class="space-y-2">
-              <label :for="`key-${p.id}`" class="text-muted-foreground text-xs font-medium">
-                {{ p.configured ? "Atualizar chave" : "Chave de API" }}
-              </label>
-              <div class="flex gap-2">
-                <div class="relative flex-1">
-                  <Input
-                    :id="`key-${p.id}`"
-                    v-model="p.inputValue"
-                    :type="p.showKey ? 'text' : 'password'"
-                    :placeholder="PROVIDERS[p.id].placeholder"
-                    autocomplete="off"
-                    class="pr-9 font-mono text-xs"
-                    @keydown.enter="saveKey(p)"
-                  />
-                  <button
-                    type="button"
-                    class="text-muted-foreground hover:text-foreground absolute top-1/2 right-2.5 -translate-y-1/2 cursor-pointer transition-colors"
-                    :aria-label="p.showKey ? 'Esconder chave' : 'Mostrar chave'"
-                    @click="p.showKey = !p.showKey"
-                  >
-                    <Icon :icon="p.showKey ? 'lucide:eye-off' : 'lucide:eye'" class="h-3.5 w-3.5" />
-                  </button>
-                </div>
-                <Button
-                  :disabled="!p.inputValue.trim()"
-                  size="sm"
-                  class="min-w-16 shrink-0"
-                  @click="saveKey(p)"
-                >
-                  <Icon v-if="p.saved" icon="lucide:check" class="mr-1.5 h-3.5 w-3.5" />
-                  {{ p.saved ? "Salvo!" : "Salvar" }}
-                </Button>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- Endpoint compatível -->
-      <section class="flex flex-col gap-3" aria-labelledby="custom-title">
-        <h2 id="custom-title" class="text-sm font-semibold">{{ PROVIDERS.custom.label }}</h2>
-        <div class="bg-card space-y-4 rounded-xl border px-5 py-4">
-          <p class="text-muted-foreground text-xs">{{ PROVIDERS.custom.description }}</p>
-
-          <div class="space-y-2">
-            <label for="url-custom" class="text-muted-foreground text-xs font-medium">URL da API</label>
-            <div class="flex gap-2">
-              <Input
-                id="url-custom"
-                v-model="customUrl.inputValue"
-                type="url"
-                inputmode="url"
-                autocomplete="off"
-                :placeholder="PROVIDERS.custom.placeholder"
-                :aria-invalid="!!customUrl.error"
-                class="flex-1 font-mono text-xs"
-                @keydown.enter="saveUrl(customUrl)"
-              />
-              <Button size="sm" class="min-w-16 shrink-0" @click="saveUrl(customUrl)">
-                <Icon v-if="customUrl.saved" icon="lucide:check" class="mr-1.5 h-3.5 w-3.5" />
-                {{ customUrl.saved ? "Salvo!" : "Salvar" }}
-              </Button>
-            </div>
-            <p v-if="customUrl.error" class="text-destructive text-xs">{{ customUrl.error }}</p>
-          </div>
-
-          <div class="space-y-2">
-            <label for="key-custom" class="text-muted-foreground text-xs font-medium">
-              Chave de API (opcional)
-            </label>
-            <p
-              v-if="customKey.configured"
-              class="text-muted-foreground flex items-center gap-2 font-mono text-xs tracking-widest"
-            >
-              <Icon icon="lucide:lock-keyhole" class="h-3.5 w-3.5 shrink-0" />
-              {{ maskedPreview("custom") }}
-              <button
-                class="text-muted-foreground hover:text-destructive ml-auto cursor-pointer font-sans tracking-normal underline-offset-2 hover:underline"
-                @click="removeKey(customKey)"
-              >
-                Remover
-              </button>
-            </p>
-            <div class="flex gap-2">
-              <Input
-                id="key-custom"
-                v-model="customKey.inputValue"
-                type="password"
-                autocomplete="off"
-                placeholder="Deixe em branco se o servidor não pede chave"
-                class="flex-1 font-mono text-xs"
-                @keydown.enter="saveKey(customKey)"
-              />
-              <Button
-                :disabled="!customKey.inputValue.trim()"
-                size="sm"
-                class="min-w-16 shrink-0"
-                @click="saveKey(customKey)"
-              >
-                <Icon v-if="customKey.saved" icon="lucide:check" class="mr-1.5 h-3.5 w-3.5" />
-                {{ customKey.saved ? "Salvo!" : "Salvar" }}
-              </Button>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- Na máquina -->
-      <section class="flex flex-col gap-3" aria-labelledby="local-title">
-        <div>
-          <h2 id="local-title" class="text-sm font-semibold">Na sua máquina</h2>
-          <p class="text-muted-foreground mt-0.5 text-xs">
-            Não pedem chave. Deixe a URL em branco para usar a padrão, ou aponte para outro computador da rede.
-          </p>
-        </div>
-        <div class="bg-card divide-y rounded-xl border">
-          <div v-for="u in localUrls" :key="u.id" class="space-y-2 px-5 py-4">
-            <label :for="`url-${u.id}`" class="flex items-center gap-2 text-sm font-medium">
-              <Icon :icon="PROVIDERS[u.id].icon" class="text-muted-foreground h-4 w-4" aria-hidden="true" />
-              {{ PROVIDERS[u.id].label }}
-            </label>
-            <div class="flex gap-2">
-              <Input
-                :id="`url-${u.id}`"
-                v-model="u.inputValue"
-                type="url"
-                inputmode="url"
-                autocomplete="off"
-                :placeholder="PROVIDERS[u.id].placeholder"
-                :aria-invalid="!!u.error"
-                class="flex-1 font-mono text-xs"
-                @keydown.enter="saveUrl(u)"
-              />
-              <Button variant="outline" size="sm" class="min-w-16 shrink-0" @click="saveUrl(u)">
-                <Icon v-if="u.saved" icon="lucide:check" class="mr-1.5 h-3.5 w-3.5" />
-                {{ u.saved ? "Salvo!" : "Salvar" }}
-              </Button>
-            </div>
-            <p v-if="u.error" class="text-destructive text-xs">{{ u.error }}</p>
-          </div>
-        </div>
-      </section>
-
-      <p class="text-muted-foreground text-center text-xs">
-        As chaves ficam no seu dispositivo, criptografadas pelo sistema operacional, e só vão para o provedor escolhido em cada geração.
-      </p>
-    </div>
-  </main>
+        <p v-if="error" role="alert" class="text-sm text-danger">{{ error }}</p>
+        <p v-else-if="feedback" role="status" class="text-sm">{{ feedback }}</p>
+      </form>
+    </section>
+  </div>
 </template>

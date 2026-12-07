@@ -19,6 +19,8 @@ export class LocalLLMModelsAdapter implements LocalLLMModelsPort {
       baseURL: resolveBaseURL(config.provider, config.baseURL),
       apiKey: config.provider, // servidores locais ignoram a chave, mas o SDK exige uma
       dangerouslyAllowBrowser: true,
+      timeout: 5000,
+      maxRetries: 0,
     });
   }
 

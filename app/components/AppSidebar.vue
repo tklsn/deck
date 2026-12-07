@@ -10,27 +10,31 @@ import { t } from "@/lib/i18n";
 defineProps<{ count?: number }>();
 const mode = useColorMode();
 const { setOpenMobile } = useSidebar();
+
+function closeAfterNavigation(event: MouseEvent) {
+  if (event.target instanceof Element && event.target.closest("a")) setOpenMobile(false);
+}
 </script>
 
 <template>
   <Sidebar variant="inset">
-    <SidebarHeader>
+    <SidebarHeader @click="closeAfterNavigation">
       <slot name="brand">
-      <RouterLink to="/" class="flex items-center gap-2 px-2 py-1" @click="setOpenMobile(false)">
-        <img :src="logo" alt="" class="size-8" />
-        <span class="font-semibold">{{ appName }}</span>
-      </RouterLink>
+        <RouterLink to="/" class="flex items-center gap-2 px-2 py-1">
+          <img :src="logo" alt="" class="size-8" />
+          <span class="font-semibold">{{ appName }}</span>
+        </RouterLink>
       </slot>
     </SidebarHeader>
-    <SidebarContent class="p-2">
+    <SidebarContent class="p-2" @click="closeAfterNavigation">
       <slot>
         <SidebarMenuButton as-child :is-active="$route.path === '/'">
-          <RouterLink to="/" @click="setOpenMobile(false)">
+          <RouterLink to="/">
             <LayoutGrid /><span class="flex-1">{{ t('projects') }}</span><span>{{ count }}</span>
           </RouterLink>
         </SidebarMenuButton>
         <SidebarMenuButton as-child :is-active="$route.path === '/project/create'">
-          <RouterLink to="/project/create" @click="setOpenMobile(false)">
+          <RouterLink to="/project/create">
             <Plus /><span>{{ t('newIdea') }}</span>
           </RouterLink>
         </SidebarMenuButton>

@@ -18,8 +18,6 @@ export interface ProviderDef {
   normalizeModel?: (model: string) => string;
   /** Ícone do Iconify. */
   icon: string;
-  /** Uma frase para a tela de configurações. */
-  description: string;
   /** Exemplo de chave (nuvem) ou de URL (local e custom). */
   placeholder: string;
 }
@@ -31,7 +29,6 @@ export const PROVIDERS = {
     structuredMode: "structured_outputs",
     normalizeModel: (m) => m.replace("openai/", ""),
     icon: "simple-icons:openai",
-    description: "Modelos GPT da OpenAI.",
     placeholder: "sk-proj-...",
   },
   anthropic: {
@@ -40,7 +37,6 @@ export const PROVIDERS = {
     structuredMode: "tools",
     headers: { "anthropic-version": "2023-06-01" },
     icon: "simple-icons:anthropic",
-    description: "Modelos Claude da Anthropic.",
     placeholder: "sk-ant-api03-...",
   },
   gemini: {
@@ -50,7 +46,6 @@ export const PROVIDERS = {
     // A listagem devolve "models/gemini-...".
     normalizeModel: (m) => m.replace(/^models\//, ""),
     icon: "simple-icons:googlegemini",
-    description: "Modelos Gemini do Google AI Studio.",
     placeholder: "AIza...",
   },
   openrouter: {
@@ -59,7 +54,6 @@ export const PROVIDERS = {
     structuredMode: "tools",
     headers: { "HTTP-Referer": "https://github.com/tklsn/deck", "X-Title": "Deck" },
     icon: "simple-icons:openrouter",
-    description: "Centenas de modelos de vários fornecedores com uma chave só.",
     placeholder: "sk-or-v1-...",
   },
   opencode: {
@@ -68,7 +62,6 @@ export const PROVIDERS = {
     url: "https://opencode.ai/zen/v1/",
     structuredMode: "tools",
     icon: "simple-icons:opencode",
-    description: "Modelos abertos do OpenCode Zen que usam Chat Completions (GLM, Kimi, Qwen).",
     placeholder: "sk-...",
   },
   groq: {
@@ -76,7 +69,6 @@ export const PROVIDERS = {
     url: "https://api.groq.com/openai/v1/",
     structuredMode: "tools",
     icon: "lucide:zap",
-    description: "Modelos abertos com inferência rápida.",
     placeholder: "gsk_...",
   },
   deepseek: {
@@ -84,7 +76,6 @@ export const PROVIDERS = {
     url: "https://api.deepseek.com/v1/",
     structuredMode: "tools",
     icon: "simple-icons:deepseek",
-    description: "Modelos DeepSeek.",
     placeholder: "sk-...",
   },
   mistral: {
@@ -92,7 +83,6 @@ export const PROVIDERS = {
     url: "https://api.mistral.ai/v1/",
     structuredMode: "tools",
     icon: "simple-icons:mistralai",
-    description: "Modelos da Mistral AI.",
     placeholder: "...",
   },
   xai: {
@@ -100,7 +90,6 @@ export const PROVIDERS = {
     url: "https://api.x.ai/v1/",
     structuredMode: "tools",
     icon: "lucide:bot",
-    description: "Modelos Grok da xAI.",
     placeholder: "xai-...",
   },
   custom: {
@@ -108,7 +97,6 @@ export const PROVIDERS = {
     url: "",
     structuredMode: "tools",
     icon: "lucide:plug",
-    description: "Qualquer API compatível com a da OpenAI (Together, Fireworks, Azure OpenAI, LocalAI...).",
     placeholder: "https://sua-api.exemplo.com/v1/",
   },
   ollama: {
@@ -117,7 +105,6 @@ export const PROVIDERS = {
     local: true,
     structuredMode: "json_schema",
     icon: "simple-icons:ollama",
-    description: "Modelos rodando no Ollama.",
     placeholder: "http://localhost:11434/v1/",
   },
   lmstudio: {
@@ -126,7 +113,6 @@ export const PROVIDERS = {
     local: true,
     structuredMode: "json_schema",
     icon: "simple-icons:lmstudio",
-    description: "Servidor local do LM Studio.",
     placeholder: "http://localhost:1234/v1/",
   },
   llamacpp: {
@@ -135,7 +121,6 @@ export const PROVIDERS = {
     local: true,
     structuredMode: "json_schema",
     icon: "lucide:cpu",
-    description: "llama-server do llama.cpp.",
     placeholder: "http://localhost:8080/v1/",
   },
   jan: {
@@ -144,7 +129,6 @@ export const PROVIDERS = {
     local: true,
     structuredMode: "json_schema",
     icon: "lucide:cpu",
-    description: "Servidor local do Jan.",
     placeholder: "http://localhost:1337/v1/",
   },
   vllm: {
@@ -153,7 +137,6 @@ export const PROVIDERS = {
     local: true,
     structuredMode: "json_schema",
     icon: "simple-icons:vllm",
-    description: "Servidor do vLLM, na sua máquina ou na rede.",
     placeholder: "http://localhost:8000/v1/",
   },
 } satisfies Record<string, ProviderDef>;
@@ -180,6 +163,7 @@ export interface ProviderConnection {
   apiKey?: string | null;
   /** URL escolhida pelo usuário; sem ela, a padrão do provedor. */
   baseURL?: string | null;
+  fetch?: typeof fetch;
 }
 
 /** URL efetiva, sempre terminada em `/`. Vazia quando o `custom` ainda não tem URL. */
@@ -201,5 +185,6 @@ export function createLLMProvider(id: ProviderId, conn: ProviderConnection = {})
     structuredMode: def.structuredMode,
     defaultHeaders: def.headers,
     normalizeModel: def.normalizeModel,
+    fetch: conn.fetch,
   });
 }

@@ -3,8 +3,9 @@ import { EpicsRepositoryAdapter } from "../adapters/StarterProject/EpicsReposito
 import { ProjectRepositoryAdapter } from "../adapters/StarterProject/RepositoryAdapter";
 import { UserStoriesRepositoryAdapter } from "../adapters/StarterProject/UserStoriesRepositoryAdapter";
 import { starterProjectDB } from "../database/StarterProjectDB";
-import { isProviderId } from "../adapters/LLMsManagement/providers";
-import { startProjectGeneration } from "../composables/useProjectGeneration";
+import { isProviderId, type ProviderId } from "../adapters/LLMsManagement/providers";
+import { runningProjects, startProjectGeneration, stopProjectGeneration } from "../composables/useProjectGeneration";
+import { resetProjectGeneration } from "./generation";
 import type { ArtifactResource } from "../domain/ArtifactResource";
 import type { StarterProject } from "../domain/StarterProject/StarterProject";
 import type { StarterProjectEpic } from "../domain/StarterProject/StarterProjectEpic";
@@ -89,26 +90,18 @@ export class StarterProjectService {
   }
 
   async deleteProject(id: string): Promise<void> {
+    await stopProjectGeneration(id);
     await this.deleteProjectByIdUseCase.execute({ id });
   }
 
-  handleProject(id: string): void {
+  async changeModel(id: string, provider: ProviderId, model: string, regenerate: boolean): Promise<void> {
+    if (runningProjects.value.has(id)) throw new Error("Generation in progress");
+    await starterProjectDB.transaction("rw", starterProjectDB.tables, async () => {
+      const updated = await starterProjectDB.starterProjects.update(id, { provider, model, updatedAt: new Date() });
+      if (!updated) throw new Error("Project not found");
+      if (regenerate) await resetProjectGeneration(id);
+    });
     startProjectGeneration(id);
-  }
-
-  async reprocessAll(id: string): Promise<void> {
-    await starterProjectDB.starterProjectStatuses
-      .where("projectId")
-      .equals(id)
-      .modify({
-        expandedPrompt: "PENDING",
-        requirementDocument: "PENDING",
-        projectPlan: "PENDING",
-        projectScope: "PENDING",
-        projectArchitecture: "PENDING",
-        epics: "PENDING",
-      });
-    this.handleProject(id);
   }
 
   async getProjectStatus(id: string): Promise<StarterProjectStatus> {

@@ -1,23 +1,19 @@
 <script setup lang="ts">
 import { nextTick, ref, watch } from "vue";
+import TocList from "#fobos-components/TocList.vue";
 import ArtifactJsonRenderer from "@/components/ArtifactJsonRenderer.vue";
-import { t } from "@/lib/i18n";
 
 const props = defineProps<{ content: string }>();
 const reader = ref<HTMLElement>();
-const headings = ref<{ id: string; label: string }[]>([]);
+const headings = ref<{ id: string; label: string; level: number }[]>([]);
 
 watch(() => [props.content, reader.value], async () => {
   await nextTick();
   headings.value = Array.from(reader.value?.querySelectorAll("h2, h3, h4") ?? []).map((element, index) => {
     element.id = `document-heading-${index + 1}`;
-    return { id: element.id, label: element.textContent?.trim() ?? "" };
+    return { id: element.id, label: element.textContent?.trim() ?? "", level: Number(element.tagName[1]) - 1 };
   }).filter(({ label }) => label);
 }, { immediate: true });
-
-function jump(id: string) {
-  reader.value?.querySelector(`#${id}`)?.scrollIntoView({ block: "start" });
-}
 </script>
 
 <template>
@@ -25,15 +21,6 @@ function jump(id: string) {
     <article ref="reader" class="mx-auto w-full min-w-0 max-w-[70ch] break-words">
       <ArtifactJsonRenderer :content="content" />
     </article>
-    <nav v-if="headings.length" class="w-full rounded-lg border p-3 text-sm xl:sticky xl:top-3 xl:w-48 xl:shrink-0" :aria-label="t('documentContents')">
-      <details open>
-        <summary class="cursor-pointer font-medium">{{ t('documentContents') }}</summary>
-        <ul class="mt-2 space-y-1.5">
-          <li v-for="heading in headings" :key="heading.id">
-            <a :href="'#' + heading.id" class="block text-muted-foreground hover:text-primary" @click.prevent="jump(heading.id)">{{ heading.label }}</a>
-          </li>
-        </ul>
-      </details>
-    </nav>
+    <TocList v-if="headings.length" :items="headings" class="deck-fobos-muted w-full rounded-lg border p-3 xl:sticky xl:top-3 xl:max-h-[70vh] xl:w-48 xl:shrink-0 xl:overflow-y-auto" />
   </div>
 </template>

@@ -17,7 +17,7 @@ interface OpenRouterModelsResponse {
 }
 
 async function mainProcessGet<T>(url: string, headers: Record<string, string>): Promise<T> {
-  const res = await fetch(url, { headers });
+  const res = await fetch(url, { headers, signal: AbortSignal.timeout(10000) });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return res.json() as Promise<T>;
 }

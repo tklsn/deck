@@ -4,17 +4,18 @@ import { useRouter } from "vue-router";
 import { Ellipsis, Spade, Upload } from "@lucide/vue";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { Input } from "@/components/ui/input";
+import StatusBadge from "#fobos-components/StatusBadge.vue";
+import Input from "#fobos-components/Input.vue";
 import { useLiveQuery } from "@/core/composables/useLiveQuery";
 import { starterProjectDB, type StarterProjectRecord } from "@/core/database/StarterProjectDB";
 import { exportProjectJson, importProjectJson } from "@/core/services/generation";
-import { StarterProjectService } from "@/core/services/starter_project";
+import ProjectDeleteDialog from "@/components/ProjectDeleteDialog.vue";
 import { downloadJson } from "@/lib/utils";
 import { pipeline, statuses } from "@/lib/pipeline";
 import { locale, t } from "@/lib/i18n";
 
 const router = useRouter();
-const service = new StarterProjectService();
+const deleting = ref<StarterProjectRecord>();
 const data = useLiveQuery(async () => {
   const projects = await starterProjectDB.starterProjects.where("userId").equals("local").toArray();
   const entries = await Promise.all(projects.map(async (project) => {
@@ -27,6 +28,7 @@ const data = useLiveQuery(async () => {
 }, null);
 const search = ref("");
 const filter = ref("");
+const badgeStyles = { SUCCESS: "success", DOING: "progress", FAILURE: "failure", PENDING: "pending" } as const;
 const filtered = computed(() => data.value?.filter(({ project, overall }) =>
   (!filter.value || overall === filter.value)
   && [project.title, project.prompt, project.model].some((value) =>
@@ -53,18 +55,13 @@ async function exportFile(project: StarterProjectRecord) {
     error.value = t("exportError");
   }
 }
-async function remove(project: StarterProjectRecord) {
-  if (window.confirm(t("deleteDescription", { title: project.title }))) {
-    await service.deleteProject(project.id);
-  }
-}
 </script>
 
 <template>
   <section class="space-y-5 p-5">
     <div class="flex flex-wrap items-center gap-2">
       <template v-if="data?.length">
-        <Input v-model="search" class="max-w-xs" :placeholder="t('searchProjects')" :aria-label="t('searchProjects')" type="search" />
+        <Input class="deck-fobos-muted max-w-xs" v-model="search" :placeholder="t('searchProjects')" :aria-label="t('searchProjects')" type="search" />
         <select v-model="filter" class="h-9 rounded-md border bg-background px-2 text-sm" :aria-label="t('filterStatus')">
           <option value="">{{ t('allStatuses') }}</option>
           <option v-for="(status, key) in statuses" :key="key" :value="key">{{ t(status.label) }}</option>
@@ -94,7 +91,7 @@ async function remove(project: StarterProjectRecord) {
             <span v-for="(step, index) in steps" :key="index" class="h-1 rounded-full" :class="statuses[step].segment" />
           </span>
           <span class="flex items-center gap-2">
-            <span class="rounded-full px-2 py-0.5 text-xs" :class="overall === 'FAILURE' ? 'bg-danger-soft text-danger' : 'bg-primary-soft text-primary-soft-foreground'">{{ t(statuses[overall].label) }}</span>
+            <StatusBadge class="deck-fobos-muted" :status="badgeStyles[overall]" :label="t(statuses[overall].label)" />
             <Spade class="ml-auto size-3 rotate-180 fill-current text-primary" aria-hidden="true" />
           </span>
           <span class="flex justify-between gap-2 text-xs text-muted-foreground">
@@ -108,10 +105,11 @@ async function remove(project: StarterProjectRecord) {
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             <DropdownMenuItem @select="exportFile(project)">{{ t('exportProject') }}</DropdownMenuItem>
-            <DropdownMenuItem @select="remove(project)">{{ t('deleteProject') }}</DropdownMenuItem>
+            <DropdownMenuItem @select="deleting = project">{{ t('deleteProject') }}</DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </article>
     </div>
+    <ProjectDeleteDialog v-model="deleting" />
   </section>
 </template>

@@ -25,11 +25,13 @@ const { toggleSidebar } = useSidebar();
 
 <style scoped>
 .deck-titlebar {
+  -webkit-app-region: drag;
   app-region: drag;
   padding-inline-start: max(0.75rem, env(titlebar-area-x, 0px));
   padding-inline-end: max(0.75rem, calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw)));
 }
 .deck-titlebar :deep(:is(button, a, input, summary)) {
+  -webkit-app-region: no-drag;
   app-region: no-drag;
 }
 </style>

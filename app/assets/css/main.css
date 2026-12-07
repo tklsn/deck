@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @plugin "@tailwindcss/typography";
+@source "../../../node_modules/@tklsn/fobos/dist/runtime";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -9,6 +10,12 @@
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
+  --color-surface: var(--background);
+  --color-surface-muted: var(--surface-muted);
+  --color-border-strong: var(--input);
+  --color-danger-soft-foreground: var(--danger);
+  --color-success-soft: var(--success-soft);
+  --color-success-soft-foreground: var(--success-soft-foreground);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -53,6 +60,8 @@
 
 :root {
   color-scheme: light;
+  --success-soft: #ecfdf5;
+  --success-soft-foreground: #047857;
   --radius: 0.625rem;
   --background: #fff;
   --foreground: #22272a;
@@ -64,7 +73,8 @@
   --primary-foreground: #FFFFFF;
   --secondary: oklch(0.967 0.001 286.375);
   --secondary-foreground: oklch(0.21 0.006 285.885);
-  --muted: #f8faf8;
+  --surface-muted: #f8faf8;
+  --muted: var(--surface-muted);
   --muted-foreground: #6b7071;
   --accent: var(--muted);
   --accent-foreground: var(--foreground);
@@ -98,6 +108,8 @@
 
 .dark {
   color-scheme: dark;
+  --success-soft: color-mix(in oklab, #10b981 16%, transparent);
+  --success-soft-foreground: #6ee7b7;
   --background: #15191c;
   --foreground: #f1f4f1;
   --card: var(--background);
@@ -108,7 +120,8 @@
   --primary-foreground: #FFFFFF;
   --secondary: oklch(0.274 0.006 286.033);
   --secondary-foreground: oklch(0.985 0 0);
-  --muted: #1b2023;
+  --surface-muted: #1b2023;
+  --muted: var(--surface-muted);
   --muted-foreground: #9ba0a0;
   --accent: var(--muted);
   --accent-foreground: var(--foreground);
@@ -138,6 +151,10 @@
   --primary-solid-hover: #A81931;
   --danger-solid: #EA580C;
   --danger-solid-hover: #C2410C;
+}
+
+@layer components {
+  .deck-fobos-muted { --muted: var(--muted-foreground); }
 }
 
 @layer base {

@@ -2,7 +2,7 @@ export interface Scenario {
   title: string;
   given: string[];
   when: string[];
-  then: string[];
+  outcomes: string[];
 }
 
 interface Feature {
@@ -20,12 +20,12 @@ export function parseFeatures(raw?: string): Feature[] {
     if (!Array.isArray(features)) return [];
     return features.flatMap((feature) => {
       if (typeof feature?.name !== "string" || !Array.isArray(feature.scenarios)) return [];
-      const scenarios = feature.scenarios.flatMap((scenario: Partial<Scenario> | null) =>
+      const scenarios = feature.scenarios.flatMap((scenario: (Partial<Scenario> & { then?: unknown }) | null) =>
         typeof scenario?.title === "string" ? [{
           title: scenario.title,
           given: textList(scenario.given),
           when: textList(scenario.when),
-          then: textList(scenario.then),
+          outcomes: textList(scenario.then),
         }] : [],
       );
       return [{ name: feature.name, scenarios }];
@@ -41,7 +41,7 @@ export function formatScenario(scenario: Scenario): string {
   const steps = [
     ...scenario.given.map((text, i) => `${i === 0 ? "Given" : "And"} ${oneLine(text)}`),
     ...scenario.when.map((text, i) => `${i === 0 ? "When" : "And"} ${oneLine(text)}`),
-    ...scenario.then.map((text, i) => `${i === 0 ? "Then" : "And"} ${oneLine(text)}`),
+    ...scenario.outcomes.map((text, i) => `${i === 0 ? "Then" : "And"} ${oneLine(text)}`),
   ];
   return [`Scenario: ${oneLine(scenario.title)}`, ...steps.map((step) => `  ${step}`)].join("\n");
 }

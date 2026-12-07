@@ -1,11 +1,12 @@
 import { createProvider, createState, exampleFromSchema, type ProviderName } from "@tklsn/generation-core";
-import { createServer, type IncomingHttpHeaders, type Server } from "node:http";
-import type { AddressInfo } from "node:net";
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { listProviderModels } from "../../services/provider_models";
 import { starterProjectDB as db } from "../../database/StarterProjectDB";
 import { generateProject, saveState } from "../../services/generation";
 import {
   getApiKey,
+  getDefaultModel,
+  setDefaultModel,
   loadApiKeys,
   loadApiKeysFromStorage,
   loadBaseUrls,
@@ -72,55 +73,47 @@ describe("chaves salvas", () => {
   });
 });
 
-// ─── geração ponta a ponta contra um servidor falso compatível com a OpenAI ──────
-
 interface Received {
   url: string;
-  headers: IncomingHttpHeaders;
+  headers: Headers;
   body: { model: string; stream?: boolean; tools?: { function: { name: string; parameters: Record<string, unknown> } }[] };
 }
 
-let server: Server;
-let baseURL: string;
+const baseURL = "https://custom.example/v1";
 const received: Received[] = [];
 
-/** Responde a cada chamada com uma tool call válida para o schema pedido (em stream ou não). */
-function fakeOpenAI(req: import("node:http").IncomingMessage, res: import("node:http").ServerResponse) {
-  let raw = "";
-  req.on("data", (c) => (raw += c));
-  req.on("end", () => {
-    const body = JSON.parse(raw || "{}") as Received["body"];
-    received.push({ url: req.url ?? "", headers: req.headers, body });
-    const tool = body.tools?.[0]?.function;
-    const args = JSON.stringify(exampleFromSchema(tool?.parameters ?? {}));
-    const id = "chatcmpl-teste";
-    if (body.stream) {
-      res.writeHead(200, { "Content-Type": "text/event-stream" });
-      const chunk = (delta: object, finish: string | null) =>
-        res.write(`data: ${JSON.stringify({ id, object: "chat.completion.chunk", created: 0, model: body.model, choices: [{ index: 0, delta, finish_reason: finish }] })}\n\n`);
-      chunk({ role: "assistant", tool_calls: [{ index: 0, id: "call_1", type: "function", function: { name: tool?.name, arguments: "" } }] }, null);
-      chunk({ tool_calls: [{ index: 0, function: { arguments: args } }] }, null);
-      chunk({}, "tool_calls");
-      res.end("data: [DONE]\n\n");
-      return;
-    }
-    res.writeHead(200, { "Content-Type": "application/json" });
-    res.end(JSON.stringify({
-      id, object: "chat.completion", created: 0, model: body.model,
-      choices: [{ index: 0, finish_reason: "tool_calls", message: { role: "assistant", content: null, tool_calls: [{ id: "call_1", type: "function", function: { name: tool?.name, arguments: args } }] } }],
-    }));
+/** Simula a API compatível com a OpenAI no limite de rede do SDK. */
+async function fakeOpenAI(input: RequestInfo | URL, init?: RequestInit) {
+  const req = new Request(input, init);
+  const body = await req.json() as Received["body"];
+  received.push({ url: req.url, headers: req.headers, body });
+  const tool = body.tools?.[0]?.function;
+  const args = JSON.stringify(exampleFromSchema(tool?.parameters ?? {}));
+  const base = { id: "chatcmpl-teste", created: 0, model: body.model };
+
+  if (body.stream) {
+    const chunk = (delta: object, finish_reason: string | null) =>
+      `data: ${JSON.stringify({ ...base, object: "chat.completion.chunk", choices: [{ index: 0, delta, finish_reason }] })}\n\n`;
+    const stream = chunk({ role: "assistant", tool_calls: [{ index: 0, id: "call_1", type: "function", function: { name: tool?.name, arguments: "" } }] }, null)
+      + chunk({ tool_calls: [{ index: 0, function: { arguments: args } }] }, null)
+      + chunk({}, "tool_calls")
+      + "data: [DONE]\n\n";
+    return new Response(stream, { headers: { "Content-Type": "text/event-stream" } });
+  }
+
+  return Response.json({
+    ...base, object: "chat.completion",
+    choices: [{ index: 0, finish_reason: "tool_calls", message: { role: "assistant", content: null, tool_calls: [{ id: "call_1", type: "function", function: { name: tool?.name, arguments: args } }] } }],
   });
 }
 
-beforeAll(async () => {
-  server = createServer(fakeOpenAI);
-  await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
-  baseURL = `http://127.0.0.1:${(server.address() as AddressInfo).port}/v1`;
-});
+describe("provedor custom com API simulada", () => {
+  beforeEach(() => {
+    received.length = 0;
+    vi.stubGlobal("fetch", fakeOpenAI);
+  });
+  afterEach(() => vi.unstubAllGlobals());
 
-afterAll(() => new Promise<void>((r) => server.close(() => r())));
-
-describe("provedor custom contra um servidor falso", () => {
   it("gera o projeto inteiro com a URL, a chave e o modelo escolhidos", async () => {
     await Promise.all(db.tables.map((t) => t.clear()));
     loadBaseUrls({ custom: baseURL });
@@ -134,10 +127,42 @@ describe("provedor custom contra um servidor falso", () => {
     expect(result.status).toMatchObject({ expandedPrompt: "SUCCESS", projectArchitecture: "SUCCESS", epics: "SUCCESS" });
     expect(received.length).toBeGreaterThan(5);
     for (const r of received) {
-      expect(r.url).toBe("/v1/chat/completions");
+      expect(r.url).toBe(`${baseURL}/chat/completions`);
       expect(r.body.model).toBe("meu-modelo");
-      expect(r.headers.authorization).toBe("Bearer chave-do-custom");
+      expect(r.headers.get("authorization")).toBe("Bearer chave-do-custom");
       expect(r.body.tools?.[0]?.function.name).toBeTruthy(); // custom usa function calling
     }
+  });
+});
+
+
+describe("preferências e teste de conexão", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("grava a preferência por provedor e permite limpá-la", () => {
+    const store = new Map<string, string>();
+    vi.stubGlobal("localStorage", {
+      getItem: (key: string) => store.get(key) ?? null,
+      setItem: (key: string, value: string) => store.set(key, value),
+      removeItem: (key: string) => store.delete(key),
+    });
+    setDefaultModel("openrouter", "  modelo-a  ");
+    setDefaultModel("ollama", "modelo-b");
+    expect(getDefaultModel("openrouter")).toBe("modelo-a");
+    expect(getDefaultModel("ollama")).toBe("modelo-b");
+    setDefaultModel("openrouter", "");
+    expect(getDefaultModel("openrouter")).toBe("");
+    expect(getDefaultModel("ollama")).toBe("modelo-b");
+  });
+
+  it("testa a conexão com uma única chamada de listagem", async () => {
+    const fetch = vi.fn(async () => Response.json({ data: [{ id: "meu-modelo" }] }));
+    vi.stubGlobal("fetch", fetch);
+    await expect(listProviderModels("custom", "chave-simulada", baseURL)).resolves.toEqual([
+      { id: "meu-modelo", name: "meu-modelo" },
+    ]);
+    expect(fetch).toHaveBeenCalledExactlyOnceWith(`${baseURL}/models`, expect.objectContaining({
+      headers: { Authorization: "Bearer chave-simulada" },
+    }));
   });
 });

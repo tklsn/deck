@@ -1,6 +1,10 @@
 <script setup lang="ts">
+import { useEventListener } from "@vueuse/core";
 import { computed, ref, watch } from "vue";
-import { ArrowLeft, ChevronDown, ChevronLeft, ChevronRight, CircleStop, Copy, Download, Ellipsis, Repeat } from "@lucide/vue";
+import { ArrowLeft, ChevronDown, CircleStop, Copy, Download, Ellipsis, Repeat, Share2 } from "@lucide/vue";
+import ProjectDeleteDialog from "@/components/ProjectDeleteDialog.vue";
+import ProjectModelDialog from "@/components/ProjectModelDialog.vue";
+import Pager from "#fobos-components/Pager.vue";
 import AppSidebar from "@/components/AppSidebar.vue";
 import ShellHeader from "@/components/ShellHeader.vue";
 import DocumentReader from "@/components/DocumentReader.vue";
@@ -12,14 +16,14 @@ import { SidebarInset, SidebarMenuButton, SidebarProvider } from "@/components/u
 import { useLiveQuery } from "@/core/composables/useLiveQuery";
 import { runningProjects, startProjectGeneration, stopProjectGeneration } from "@/core/composables/useProjectGeneration";
 import { artifactToMarkdown, useProjectExport } from "@/core/composables/useProjectExport";
-import { starterProjectDB as db } from "@/core/database/StarterProjectDB";
+import { starterProjectDB as db, type StarterProjectRecord } from "@/core/database/StarterProjectDB";
 import { exportProjectJson } from "@/core/services/generation";
-import { isProviderId, PROVIDERS } from "@/core/adapters/LLMsManagement/providers";
+import { isProviderId } from "@/core/adapters/LLMsManagement/providers";
 import type { AIStatus } from "@/core/domain/AIStatus";
 import { parseFeatures } from "@/lib/gherkin";
 import { pipeline, documents, statuses } from "@/lib/pipeline";
 import { downloadJson, downloadText } from "@/lib/utils";
-import { t } from "@/lib/i18n";
+import { providerLabel, t } from "@/lib/i18n";
 
 definePageMeta({ layout: false, key: (route) => String("id" in route.params ? route.params.id : "") });
 
@@ -66,7 +70,20 @@ const previous = computed(() => pipeline[currentIndex.value - 1]);
 const next = computed(() => currentIndex.value >= 0 ? pipeline[currentIndex.value + 1] : undefined);
 const epicsExpanded = ref(inEpics.value);
 const feedback = ref("");
+const modelDialog = ref(false);
+const deleting = ref<StarterProjectRecord>();
 const { exportProject } = useProjectExport();
+
+useEventListener("keydown", (event: KeyboardEvent) => {
+  if (!markdown.value || !event.ctrlKey || !event.altKey || event.repeat || modelDialog.value || deleting.value) return;
+  if (event.code === "KeyC") {
+    event.preventDefault();
+    void copy(markdown.value);
+  } else if (event.code === "KeyS") {
+    event.preventDefault();
+    saveDocument();
+  }
+});
 
 watch(inEpics, (value) => { if (value) epicsExpanded.value = true; });
 watch(path, () => { feedback.value = ""; });
@@ -80,12 +97,25 @@ async function copy(value: string) {
   }
 }
 
-async function exportFile() {
+function saveDocument() {
+  if (markdown.value) downloadText(markdown.value, `${step.value?.key}.md`, "text/markdown");
+}
+
+async function exportFile(share = false) {
   if (!project.value) return;
   try {
-    downloadJson(await exportProjectJson(id), `${project.value.title.replace(/[^a-z0-9]/gi, "_")}.deck.json`);
-  } catch {
-    feedback.value = t("exportError");
+    const data = await exportProjectJson(id);
+    const filename = `${project.value.title.replace(/[^a-z0-9]/gi, "_")}.deck.json`;
+    if (share && navigator.canShare) {
+      const file = new File([JSON.stringify(data, null, 2)], filename, { type: "application/json" });
+      if (navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: project.value.title });
+        return;
+      }
+    }
+    downloadJson(data, filename);
+  } catch (error) {
+    if (!(error instanceof DOMException && error.name === "AbortError")) feedback.value = t("exportError");
   }
 }
 
@@ -127,25 +157,27 @@ async function exportMarkdown() {
       <template #footer>
         <div v-if="project" class="p-2 text-xs">
           <p class="truncate font-medium">{{ project.model || t('model') }}</p>
-          <p v-if="isProviderId(project.provider)" class="text-muted-foreground">{{ PROVIDERS[project.provider].label }}</p>
+          <p v-if="isProviderId(project.provider)" class="text-muted-foreground">{{ providerLabel(project.provider) }}</p>
         </div>
-        <SidebarMenuButton as-child><RouterLink to="/settings"><Repeat />{{ t('changeModel') }}</RouterLink></SidebarMenuButton>
+        <SidebarMenuButton v-if="project" @click="modelDialog = true"><Repeat />{{ t('changeModel') }}</SidebarMenuButton>
       </template>
     </AppSidebar>
 
-    <SidebarInset class="m-2 min-w-0 overflow-hidden rounded-xl">
+    <SidebarInset class="m-2 min-w-0 overflow-hidden rounded-[12px]">
       <ShellHeader :title="title" :global="false">
         <template v-if="project">
           <Button v-if="busy" variant="outline" size="icon-sm" :aria-label="t('stopGeneration')" :title="t('stopGeneration')" @click="stopProjectGeneration(id)"><CircleStop /></Button>
-          <Button v-if="markdown" variant="ghost" size="icon-sm" :aria-label="t('copy')" :title="t('copy')" @click="copy(markdown)"><Copy /></Button>
-          <Button v-if="markdown" variant="ghost" size="icon-sm" :aria-label="t('downloadMarkdown')" :title="t('downloadMarkdown')" @click="downloadText(markdown, `${step?.key}.md`, 'text/markdown')"><Download /></Button>
+          <Button v-if="markdown" variant="ghost" size="icon-sm" :aria-label="t('copy')" :title="t('copy') + ' (Ctrl+Alt+C)'" aria-keyshortcuts="Control+Alt+C" @click="copy(markdown)"><Copy /></Button>
+          <Button v-if="markdown" variant="ghost" size="icon-sm" :aria-label="t('downloadMarkdown')" :title="t('downloadMarkdown') + ' (Ctrl+Alt+S)'" aria-keyshortcuts="Control+Alt+S" @click="saveDocument"><Download /></Button>
+          <Button variant="ghost" size="icon-sm" :aria-label="t('shareProject')" :title="t('shareProject')" @click="exportFile(true)"><Share2 /></Button>
           <DropdownMenu>
             <DropdownMenuTrigger as-child>
               <Button size="icon-sm" variant="ghost" :aria-label="t('projectActions')" :title="t('projectActions')"><Ellipsis /></Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem @select="exportFile">{{ t('exportProject') }}</DropdownMenuItem>
+              <DropdownMenuItem @select="exportFile()">{{ t('exportProject') }}</DropdownMenuItem>
               <DropdownMenuItem @select="exportMarkdown">{{ t('exportMarkdown') }}</DropdownMenuItem>
+              <DropdownMenuItem @select="deleting = project">{{ t('deleteProject') }}</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </template>
@@ -155,7 +187,7 @@ async function exportMarkdown() {
         <p v-else-if="!project || !step || (inEpics && path[1] && !activeEpic)" class="text-muted-foreground">{{ t('unavailable') }}</p>
         <template v-else>
           <p v-if="feedback" role="status" class="text-sm">{{ feedback }}</p>
-          <GenerationNotice :status="activeStatus" :reason="reason" :done="done" :total="pipeline.length" :busy="busy" @retry="startProjectGeneration(id)" @change="navigateTo('/settings')" />
+          <GenerationNotice :status="activeStatus" :reason="reason" :done="done" :total="pipeline.length" :busy="busy" @retry="startProjectGeneration(id)" @change="modelDialog = true" />
           <DocumentReader v-if="activeDocument && content" :content="content" />
           <EpicReader v-else-if="activeEpic" :epic="activeEpic.epic" :stories="activeEpic.stories" @copy="copy" />
           <ul v-else-if="inEpics" class="divide-y rounded-lg border">
@@ -169,16 +201,16 @@ async function exportMarkdown() {
               </RouterLink>
             </li>
           </ul>
-          <nav v-if="previous || next" class="mx-auto flex max-w-[70ch] gap-2 border-t pt-4" :aria-label="t('documentNavigation')">
-            <Button v-if="previous" as-child variant="outline" size="sm">
-              <RouterLink :to="`${base}/${previous.key}`"><ChevronLeft />{{ t(previous.label) }}</RouterLink>
-            </Button>
-            <Button v-if="next" as-child variant="outline" class="ml-auto" size="sm">
-              <RouterLink :to="`${base}/${next.key}`">{{ t(next.label) }}<ChevronRight /></RouterLink>
-            </Button>
-          </nav>
+          <Pager
+            v-if="previous || next"
+            :prev="previous && { to: `${base}/${previous.key}`, label: t(previous.label) }"
+            :next="next && { to: `${base}/${next.key}`, label: t(next.label) }"
+            class="deck-fobos-muted mx-auto max-w-[70ch] border-t pt-4"
+          />
         </template>
       </div>
+      <ProjectModelDialog v-if="project" v-model:open="modelDialog" :project="project" />
+      <ProjectDeleteDialog v-model="deleting" redirect />
     </SidebarInset>
   </SidebarProvider>
 </template>

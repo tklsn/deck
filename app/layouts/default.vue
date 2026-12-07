@@ -21,11 +21,11 @@ const title = computed(() => {
 </script>
 
 <template>
-  <SidebarProvider>
+  <SidebarProvider class="h-svh overflow-hidden">
     <AppSidebar :count="count" />
-    <SidebarInset class="m-2 min-w-0 overflow-hidden rounded-xl">
+    <SidebarInset class="m-2 min-w-0 overflow-hidden rounded-[12px]">
       <ShellHeader :title="title" global />
-      <slot />
+      <div class="flex min-h-0 flex-1 flex-col overflow-y-auto"><slot /></div>
     </SidebarInset>
   </SidebarProvider>
 </template>

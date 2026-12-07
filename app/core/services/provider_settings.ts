@@ -115,3 +115,15 @@ export function loadBaseUrls(urls: Record<string, string | null>): void {
     if (url) _baseUrlMemory[provider] = url;
   }
 }
+
+const MODEL_PREFIX = "provider_settings:defaultModel:";
+
+export function getDefaultModel(provider: string): string {
+  return _hasLocalStorage() ? localStorage.getItem(MODEL_PREFIX + provider) ?? "" : "";
+}
+
+export function setDefaultModel(provider: string, model: string): void {
+  const value = model.trim();
+  if (value) localStorage.setItem(MODEL_PREFIX + provider, value);
+  else localStorage.removeItem(MODEL_PREFIX + provider);
+}

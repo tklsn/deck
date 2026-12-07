@@ -9,10 +9,8 @@ import {
   ModelRefusalError,
   ResponseTruncatedError,
 } from "@tklsn/generation-core";
+import { t } from "@/lib/i18n";
 import type { GenerationErrorInfo } from "../domain/GenerationErrorInfo";
-
-const TRY_AGAIN = "Tente novamente ou troque o modelo.";
-const SWITCH = "Troque o provedor ou o modelo nas configurações do projeto.";
 
 function httpStatus(error: unknown): number | undefined {
   const status = (error as { status?: unknown } | null)?.status;
@@ -25,47 +23,47 @@ function messageOf(error: unknown): string {
 
 export function describeGenerationError(error: unknown): GenerationErrorInfo {
   if (error instanceof MissingModelError) {
-    return { title: "Nenhum modelo escolhido.", next: "Escolha um modelo nas configurações do projeto." };
+    return { title: t("errorMissingModel"), next: t("errorChooseModel") };
   }
   if (error instanceof ModelRefusalError) {
-    return { title: "O modelo recusou a tarefa.", next: "Reformule a ideia do projeto ou troque o modelo." };
+    return { title: t("errorRefusal"), next: t("errorRefusalNext") };
   }
   if (error instanceof ResponseTruncatedError) {
-    return { title: "A resposta do modelo foi cortada no limite de tamanho.", next: "Use um modelo com mais contexto." };
+    return { title: t("errorTruncated"), next: t("errorTruncatedNext") };
   }
   if (error instanceof IncompleteResponseError) {
     const reason = error.reason ? ` (${error.reason})` : "";
-    return { title: `O modelo devolveu uma resposta incompleta${reason}.`, next: TRY_AGAIN };
+    return { title: t("errorIncomplete", { reason }), next: t("errorRetry") };
   }
   if (error instanceof EmptyResponseError) {
-    return { title: "O modelo devolveu uma resposta vazia.", next: TRY_AGAIN };
+    return { title: t("errorEmpty"), next: t("errorRetry") };
   }
 
   const status = httpStatus(error);
   const message = messageOf(error);
   if (status === 401 || status === 403) {
-    return { title: "O provedor recusou a chave de API.", next: "Confira a chave em Configurações." };
+    return { title: t("errorKey"), next: t("errorKeyNext") };
   }
   if (status === 404) {
-    return { title: "O provedor não encontrou o modelo.", next: SWITCH };
+    return { title: t("errorModelNotFound"), next: t("errorSwitch") };
   }
   if (status === 402 || status === 429) {
     return {
-      title: "O provedor limitou as requisições ou o saldo acabou.",
-      next: "Espere um pouco e tente novamente, ou troque o provedor.",
+      title: t("errorRateLimit"),
+      next: t("errorRateLimitNext"),
     };
   }
   if (status === 400 && /response_format|json_schema|tool/i.test(message)) {
-    return { title: "O modelo não aceita saída estruturada.", next: SWITCH };
+    return { title: t("errorStructured"), next: t("errorSwitch") };
   }
   if (status !== undefined && status >= 500) {
-    return { title: "O provedor está com instabilidade.", next: "Tente novamente em alguns minutos." };
+    return { title: t("errorUnavailable"), next: t("errorUnavailableNext") };
   }
   if (/connection error|fetch failed|ECONNREFUSED|network/i.test(message)) {
     return {
-      title: "Não foi possível conectar ao provedor.",
-      next: "Confira a internet ou, se o modelo roda na sua máquina, se o servidor está aberto.",
+      title: t("errorOffline"),
+      next: t("errorOfflineNext"),
     };
   }
-  return { title: message || "Erro desconhecido.", next: SWITCH };
+  return { title: message || t("errorUnknown"), next: t("errorSwitch") };
 }

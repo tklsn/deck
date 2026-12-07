@@ -3,13 +3,10 @@ import { formatFeature, parseFeatures } from "./gherkin";
 
 describe("exportação Gherkin", () => {
   it("exporta cada cenário do JSON com as palavras-chave e a indentação do Gherkin", () => {
-    const features = parseFeatures(JSON.stringify({ features: [{
-      name: "Agenda",
-      scenarios: [
-        { title: "Reservar", given: ["horário livre", "conta ativa"], when: ["reservar"], then: ["confirmar"] },
-        { title: "Cancelar", given: ["reserva"], when: ["cancelar"], then: ["liberar horário"] },
-      ],
-    }] }));
+    const features = parseFeatures(`{"features":[{"name":"Agenda","scenarios":[
+      {"title":"Reservar","given":["horário livre","conta ativa"],"when":["reservar"],"then":["confirmar"]},
+      {"title":"Cancelar","given":["reserva"],"when":["cancelar"],"then":["liberar horário"]}
+    ]}]}`);
     expect(formatFeature(features[0]!)).toBe([
       "Feature: Agenda", "", "  Scenario: Reservar", "    Given horário livre", "    And conta ativa",
       "    When reservar", "    Then confirmar", "", "  Scenario: Cancelar",

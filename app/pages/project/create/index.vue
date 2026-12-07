@@ -2,16 +2,16 @@
 import { computed, ref } from "vue";
 import { useRouter } from "vue-router";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
+import Input from "#fobos-components/Input.vue";
+import Textarea from "#fobos-components/Textarea.vue";
 import ProviderModelSelect from "@/components/ProviderModelSelect.vue";
-import { createLLMProvider, PROVIDERS, type ProviderId } from "@/core/adapters/LLMsManagement/providers";
+import { createLLMProvider, type ProviderId } from "@/core/adapters/LLMsManagement/providers";
 import { useLiveQuery } from "@/core/composables/useLiveQuery";
 import { starterProjectDB } from "@/core/database/StarterProjectDB";
 import { getApiKey, getBaseUrl } from "@/core/services/provider_settings";
 import { suggestProjectTitle } from "@/core/services/project_title";
 import { StarterProjectService } from "@/core/services/starter_project";
-import { t } from "@/lib/i18n";
+import { providerLabel, t } from "@/lib/i18n";
 
 const router = useRouter();
 const count = useLiveQuery(() => starterProjectDB.starterProjects.where("userId").equals("local").count(), null);
@@ -26,7 +26,7 @@ const prompt = ref("");
 const lang = ref("pt-BR");
 const submitting = ref(false);
 const error = ref("");
-const ready = computed(() => Boolean(provider.value && model.value && !detecting.value));
+const ready = computed(() => Boolean(provider.value && model.value.trim() && !detecting.value));
 const service = new StarterProjectService();
 
 async function submit() {
@@ -34,10 +34,18 @@ async function submit() {
   if (!selected || !ready.value || submitting.value || prompt.value.trim().length < 3) return;
   submitting.value = true;
   error.value = "";
-  const input = { prompt: prompt.value.trim(), model: model.value, lang: lang.value };
+  const input = { prompt: prompt.value.trim(), model: model.value.trim(), lang: lang.value };
   try {
     const projectTitle = title.value.trim() || await suggestProjectTitle(
-      createLLMProvider(selected, { apiKey: getApiKey(selected), baseURL: getBaseUrl(selected) }),
+      createLLMProvider(selected, {
+        apiKey: getApiKey(selected),
+        baseURL: getBaseUrl(selected),
+        fetch: (request, options) => {
+          const timeout = AbortSignal.timeout(10000);
+          const signal = options?.signal ? AbortSignal.any([timeout, options.signal]) : timeout;
+          return fetch(request, { ...options, signal });
+        },
+      }),
       input.model, input.prompt, input.lang,
     ).catch(() => input.prompt.slice(0, 100));
     const project = await service.createProject({ ...input, userId: "local", provider: selected, title: projectTitle });
@@ -56,11 +64,11 @@ async function submit() {
       <div v-if="ideaStep" class="space-y-4">
         <label class="grid gap-2 text-sm font-medium">
           {{ t('describeIdea') }}
-          <Textarea v-model="prompt" required minlength="3" rows="7" :placeholder="t('ideaPlaceholder')" />
+          <Textarea class="deck-fobos-muted" v-model="prompt" required minlength="3" rows="7" :placeholder="t('ideaPlaceholder')" />
         </label>
         <label class="grid gap-2 text-sm font-medium">
           {{ t('optionalTitle') }}
-          <Input v-model="title" maxlength="100" />
+          <Input class="deck-fobos-muted" v-model="title" maxlength="100" />
         </label>
         <label class="flex items-center gap-3 text-sm">
           {{ t('documentLanguage') }}
@@ -73,7 +81,7 @@ async function submit() {
       <h2 v-else class="text-lg font-semibold">{{ t('chooseAI') }}</h2>
       <div class="rounded-lg border p-4">
         <div v-if="ideaStep && ready" class="flex flex-wrap items-center justify-between gap-2 text-sm">
-          <span>{{ provider && PROVIDERS[provider].label }} · {{ model }}</span>
+          <span>{{ provider && providerLabel(provider) }} · {{ model }}</span>
           <Button variant="outline" size="sm" type="button" :aria-expanded="change" @click="change = !change">{{ t('changeModel') }}</Button>
         </div>
         <div v-show="!ideaStep || change || !ready" class="space-y-3">
