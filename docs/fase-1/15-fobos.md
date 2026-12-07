@@ -2,9 +2,9 @@
 
 Os componentes locais de `app/components/ui` (e o `components.json`) foram removidos. Botões, menus e a barra lateral vêm do `@tklsn/fobos`; o selo de prioridade virou um `span`.
 
-## Depende de uma versão nova do Fobos
+## Versão do Fobos
 
-`DropdownMenu`, `SideBarBase variant="flat"` e `Button` `dangerOutlined`/`iconSm` estão na branch `feat/deck-dropdown-sidebar` do Fobos, ainda não publicada. Esta branch **não compila com o 0.3.0**. Depois da publicação: `pnpm add @tklsn/fobos@^0.4.0`.
+Usa o `@tklsn/fobos@0.4.0`, que acrescentou `DropdownMenu`, `SideBarBase variant="flat"` e `Button` `dangerOutlined`/`iconSm`.
 
 ## Diferenças em relação à versão com shadcn
 
