@@ -44,6 +44,8 @@ function initAutoUpdater() {
 
 function createMainWindow() {
   mainWindow = new BrowserWindow({
+    titleBarStyle: "hidden",
+    titleBarOverlay: { color: "#15191c", symbolColor: "#f1f4f1", height: 40 },
     width: 1200,
     height: 800,
     icon: path.join(__dirname, "../build/icon.png"),

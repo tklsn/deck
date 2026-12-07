@@ -7,6 +7,8 @@ export default {
   dark: "Escuro",
   system: "Sistema",
   toggleSidebar: "Alternar barra lateral",
+  navigation: "Navegação",
+  navigationDescription: "Acesse as áreas do aplicativo.",
   back: "Voltar aos projetos",
   changeModel: "Trocar modelo",
   context: "Contexto",
