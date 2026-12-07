@@ -1,4 +1,6 @@
 export default {
+  errorTimeout: "O modelo demorou demais para responder.",
+  errorTimeoutNext: "Tente de novo ou escolha um modelo mais rápido.",
   minimize: "Minimizar",
   maximize: "Maximizar",
   restore: "Restaurar",

@@ -59,6 +59,9 @@ export function describeGenerationError(error: unknown): GenerationErrorInfo {
   if (status !== undefined && status >= 500) {
     return { title: t("errorUnavailable"), next: t("errorUnavailableNext") };
   }
+  if (/timed out|timeout/i.test(message)) {
+    return { title: t("errorTimeout"), next: t("errorTimeoutNext") };
+  }
   if (/connection error|fetch failed|ECONNREFUSED|network/i.test(message)) {
     return {
       title: t("errorOffline"),
