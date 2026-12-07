@@ -1,23 +1,21 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
-import { useRouter } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
+import { Sparkles } from "@lucide/vue";
+import AiCard from "@/components/AiCard.vue";
 import { Button } from "@/components/ui/button";
 import Input from "#fobos-components/Input.vue";
 import Textarea from "#fobos-components/Textarea.vue";
-import ProviderModelSelect from "@/components/ProviderModelSelect.vue";
-import { createLLMProvider, type ProviderId } from "@/core/adapters/LLMsManagement/providers";
-import { useLiveQuery } from "@/core/composables/useLiveQuery";
-import { starterProjectDB } from "@/core/database/StarterProjectDB";
+import { createLLMProvider, isProviderId, type ProviderId } from "@/core/adapters/LLMsManagement/providers";
 import { getApiKey, getBaseUrl } from "@/core/services/provider_settings";
 import { suggestProjectTitle } from "@/core/services/project_title";
 import { StarterProjectService } from "@/core/services/starter_project";
-import { providerLabel, t } from "@/lib/i18n";
+import { t } from "@/lib/i18n";
 
 const router = useRouter();
-const count = useLiveQuery(() => starterProjectDB.starterProjects.where("userId").equals("local").count(), null);
-const next = ref(false);
-const ideaStep = computed(() => count.value !== null && (count.value > 0 || next.value));
-const change = ref(false);
+const { query } = useRoute();
+const initialProvider = typeof query.provider === "string" && isProviderId(query.provider) ? query.provider : undefined;
+const initialModel = typeof query.model === "string" ? query.model : undefined;
 const detecting = ref(true);
 const provider = ref<ProviderId | "">("");
 const model = ref("");
@@ -59,42 +57,26 @@ async function submit() {
 </script>
 
 <template>
-  <section v-if="count !== null" class="mx-auto w-full max-w-2xl p-6">
-    <form class="space-y-5" @submit.prevent="submit">
-      <div v-if="ideaStep" class="space-y-4">
-        <label class="grid gap-2 text-sm font-medium">
-          {{ t('describeIdea') }}
-          <Textarea class="deck-fobos-muted" v-model="prompt" required minlength="3" rows="7" :placeholder="t('ideaPlaceholder')" />
-        </label>
-        <label class="grid gap-2 text-sm font-medium">
-          {{ t('optionalTitle') }}
-          <Input class="deck-fobos-muted" v-model="title" maxlength="100" />
-        </label>
-        <label class="flex items-center gap-3 text-sm">
-          {{ t('documentLanguage') }}
-          <select v-model="lang" class="rounded-md border bg-background px-2 py-1">
-            <option value="pt-BR">{{ t('portuguese') }}</option>
-            <option value="en">{{ t('english') }}</option>
-          </select>
-        </label>
-      </div>
-      <h2 v-else class="text-lg font-semibold">{{ t('chooseAI') }}</h2>
-      <div class="rounded-lg border p-4">
-        <div v-if="ideaStep && ready" class="flex flex-wrap items-center justify-between gap-2 text-sm">
-          <span>{{ provider && providerLabel(provider) }} · {{ model }}</span>
-          <Button variant="outline" size="sm" type="button" :aria-expanded="change" @click="change = !change">{{ t('changeModel') }}</Button>
-        </div>
-        <div v-show="!ideaStep || change || !ready" class="space-y-3">
-          <ProviderModelSelect v-model:provider="provider" v-model:model="model" v-model:detecting="detecting" auto-detect />
-          <Button as-child variant="link"><RouterLink to="/settings">{{ t('providers') }}</RouterLink></Button>
-        </div>
-      </div>
-      <p v-if="error" role="alert" class="text-danger">{{ error }}</p>
-      <div class="flex gap-2">
-        <Button as-child variant="outline"><RouterLink to="/">{{ t('cancel') }}</RouterLink></Button>
-        <Button v-if="!ideaStep" type="button" :disabled="!ready" @click="next = true">{{ t('continue') }}</Button>
-        <Button v-else type="submit" :disabled="!ready || submitting">{{ t(submitting ? 'creating' : 'createProject') }}</Button>
-      </div>
-    </form>
-  </section>
+  <form class="mx-auto w-full max-w-[680px] px-4 pt-14 pb-10" @submit.prevent="submit">
+    <h2 id="idea-title" class="font-serif text-[28px] leading-tight">{{ t('whatToBuild') }}</h2>
+    <textarea v-model="prompt" required minlength="3" aria-labelledby="idea-title" class="mt-5 h-[200px] w-full resize-y rounded-md border border-input bg-card p-3 text-sm outline-none focus:border-primary" :placeholder="t('ideaPlaceholder')" />
+    <div class="mt-5 flex flex-wrap gap-4">
+      <label class="grid flex-1 gap-2 text-[13px] font-bold">
+        {{ t('optionalTitle') }}
+        <input v-model="title" maxlength="100" class="h-9 rounded-md border border-input bg-card px-3 text-sm font-normal outline-none focus:border-primary" :placeholder="t('titleHint')" />
+      </label>
+      <label class="grid w-56 gap-2 text-[13px] font-bold">
+        {{ t('documentLanguage') }}
+        <select v-model="lang" class="h-9 rounded-md border border-input bg-card px-3 text-sm font-normal">
+          <option value="pt-BR">{{ t('portuguese') }}</option>
+          <option value="en">{{ t('english') }}</option>
+        </select>
+      </label>
+    </div>
+    <AiCard v-model:provider="provider" v-model:model="model" v-model:detecting="detecting" :initial-provider="initialProvider" :initial-model="initialModel" class="mt-8" />
+    <p v-if="error" role="alert" class="mt-3 text-sm text-danger">{{ error }}</p>
+    <div class="mt-7 flex justify-end">
+      <Button type="submit" size="lg" class="w-40" :disabled="!ready || submitting || prompt.trim().length < 3"><Sparkles />{{ t(submitting ? 'creating' : 'createProject') }}</Button>
+    </div>
+  </form>
 </template>

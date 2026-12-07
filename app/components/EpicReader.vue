@@ -1,65 +1,84 @@
 <script setup lang="ts">
-import { AccordionRoot as Accordion, AccordionContent, AccordionItem, AccordionTrigger, AccordionHeader } from "reka-ui";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Button } from "@/components/ui/button";
-import { FileCode } from "@lucide/vue";
+import { ChevronDown, ChevronRight } from "@lucide/vue";
+import { AccordionContent, AccordionHeader, AccordionItem, AccordionRoot, AccordionTrigger } from "reka-ui";
+import { computed } from "vue";
 import MarkdownRenderer from "@/components/MarkdownRenderer.vue";
 import type { StarterProjectEpicRecord, StarterProjectUserStoryRecord } from "@/core/database/StarterProjectDB";
-import { formatFeature, formatScenario, parseFeatures } from "@/lib/gherkin";
-import { fieldLabel, t } from "@/lib/i18n";
-import { computed } from "vue";
+import { parseFeatures } from "@/lib/gherkin";
+import { t } from "@/lib/i18n";
 
 const props = defineProps<{ epic: StarterProjectEpicRecord; stories: StarterProjectUserStoryRecord[] }>();
-defineEmits<{ copy: [string] }>();
+const tab = defineModel<string>("tab", { default: "stories" });
 const features = computed(() => parseFeatures(props.epic.bdd));
+const tabs = computed(() => [
+  { value: "features", label: t("features"), count: props.epic.features?.length ?? 0 },
+  { value: "stories", label: t("stories"), count: props.stories.length },
+  { value: "scenarios", label: t("scenarios"), count: features.value.reduce((total, feature) => total + feature.scenarios.length, 0) },
+]);
+const steps = (scenario: { given: string[]; when: string[]; outcomes: string[] }) =>
+  [[t("given"), scenario.given], [t("when"), scenario.when], [t("then"), scenario.outcomes]] as const;
 </script>
 
 <template>
-  <section class="mx-auto max-w-[70ch] space-y-5">
-    <MarkdownRenderer :content="epic.description" />
-    <Tabs default-value="stories">
-      <TabsList>
-        <TabsTrigger value="stories">{{ t('stories') }}</TabsTrigger>
-        <TabsTrigger value="scenarios">{{ t('scenarios') }}</TabsTrigger>
-        <TabsTrigger value="features">{{ t('features') }}</TabsTrigger>
-      </TabsList>
-      <TabsContent value="stories">
-        <p v-if="!stories.length" class="py-3 text-sm text-muted-foreground">{{ t('unavailable') }}</p>
-        <Accordion v-else type="single" collapsible>
-          <AccordionItem v-for="story in stories" :key="story.id" :value="story.id" class="border-b">
-            <AccordionHeader><AccordionTrigger class="w-full py-3 text-left font-medium">{{ story.title }}</AccordionTrigger></AccordionHeader>
-            <AccordionContent class="space-y-3 pb-4">
-              <MarkdownRenderer :content="story.description" />
+  <section class="max-w-[700px]">
+    <div class="flex gap-1 border-b" role="tablist">
+      <button v-for="item in tabs" :key="item.value" type="button" role="tab" :aria-selected="tab === item.value" class="flex h-11 w-[190px] items-center justify-between border-b-2 bg-card px-4 text-sm" :class="tab === item.value ? 'border-primary font-bold text-primary' : 'border-transparent text-muted-foreground'" @click="tab = item.value">
+        {{ item.label }}
+        <span class="rounded-full px-2 text-xs font-bold" :class="tab === item.value && 'bg-primary-soft text-primary-soft-foreground'">{{ item.count }}</span>
+      </button>
+    </div>
+
+    <div class="pt-5">
+      <template v-if="tab === 'stories'">
+        <p v-if="!stories.length" class="text-sm text-muted-foreground">{{ t('unavailable') }}</p>
+        <AccordionRoot v-else type="single" collapsible :default-value="stories[0]?.id" class="space-y-2">
+          <AccordionItem v-for="(story, index) in stories" :key="story.id" :value="story.id" class="group rounded-[10px] border bg-card">
+            <AccordionHeader>
+              <AccordionTrigger class="flex w-full items-center justify-between gap-3 px-6 py-3.5 text-left text-[15px] font-bold">
+                US-{{ index + 1 }} · {{ story.title }}
+                <ChevronDown class="hidden size-4 shrink-0 text-muted-foreground group-data-[state=open]:block" />
+                <ChevronRight class="size-4 shrink-0 text-muted-foreground group-data-[state=open]:hidden" />
+              </AccordionTrigger>
+            </AccordionHeader>
+            <AccordionContent class="space-y-3 px-6 pb-6 text-[13px]">
+              <MarkdownRenderer :content="story.description" class="text-muted-foreground" />
               <template v-if="story.acceptanceCriteria">
-                <h3 class="font-medium">{{ fieldLabel('acceptance_criteria') }}</h3>
+                <h3 class="pt-2 font-bold">{{ t('acceptance') }}</h3>
                 <MarkdownRenderer :content="story.acceptanceCriteria" />
               </template>
               <template v-if="story.subtasks?.length">
-                <h3 class="font-medium">{{ t('subtasks') }}</h3>
-                <ul class="list-disc space-y-1 pl-5">
-                  <li v-for="(task, index) in story.subtasks" :key="index"><MarkdownRenderer inline :content="task" /></li>
+                <h3 class="pt-2 font-bold">{{ t('subtasks') }}</h3>
+                <ul class="space-y-1">
+                  <li v-for="(task, taskIndex) in story.subtasks" :key="taskIndex" class="flex gap-2"><span aria-hidden="true">–</span><MarkdownRenderer inline :content="task" /></li>
                 </ul>
               </template>
             </AccordionContent>
           </AccordionItem>
-        </Accordion>
-      </TabsContent>
-      <TabsContent value="scenarios" class="space-y-4">
-        <p v-if="!features.length" class="py-3 text-sm text-muted-foreground">{{ t('unavailable') }}</p>
-        <section v-for="(feature, index) in features" :key="index" class="space-y-3 pb-4">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <h3 class="font-medium">{{ feature.name }}</h3>
-            <Button size="sm" variant="outline" @click="$emit('copy', formatFeature(feature))"><FileCode />{{ t('copyFeature') }}</Button>
-          </div>
-          <pre v-for="(scenario, scenarioIndex) in feature.scenarios" :key="scenarioIndex" class="whitespace-pre-wrap rounded-lg border bg-muted p-3 text-sm">{{ formatScenario(scenario) }}</pre>
-        </section>
-      </TabsContent>
-      <TabsContent value="features">
-        <p v-if="!epic.features?.length" class="py-3 text-sm text-muted-foreground">{{ t('unavailable') }}</p>
-        <ul v-else class="list-disc space-y-2 px-5 py-2 text-sm">
-          <li v-for="(feature, index) in epic.features" :key="index"><MarkdownRenderer inline :content="feature" /></li>
+        </AccordionRoot>
+      </template>
+
+      <div v-else-if="tab === 'scenarios'" class="space-y-3">
+        <p v-if="!features.length" class="text-sm text-muted-foreground">{{ t('unavailable') }}</p>
+        <template v-for="(feature, index) in features" :key="index">
+          <h3 v-if="features.length > 1" class="pt-2 text-xs font-bold text-muted-foreground uppercase">{{ feature.name }}</h3>
+          <article v-for="(scenario, scenarioIndex) in feature.scenarios" :key="scenarioIndex" class="rounded-[10px] border bg-card px-5 py-3 text-[13px]">
+            <h4 class="mb-2 text-sm font-bold">{{ scenario.title }}</h4>
+            <dl class="grid grid-cols-[72px_1fr] gap-y-1">
+              <template v-for="[word, lines] in steps(scenario)" :key="word">
+                <dt class="font-bold text-primary">{{ word }}</dt>
+                <dd>{{ lines.join('; ') }}</dd>
+              </template>
+            </dl>
+          </article>
+        </template>
+      </div>
+
+      <div v-else>
+        <p v-if="!epic.features?.length" class="text-sm text-muted-foreground">{{ t('unavailable') }}</p>
+        <ul v-else class="space-y-2">
+          <li v-for="(feature, index) in epic.features" :key="index" class="rounded-[10px] border bg-card px-5 py-3 text-sm"><MarkdownRenderer inline :content="feature" /></li>
         </ul>
-      </TabsContent>
-    </Tabs>
+      </div>
+    </div>
   </section>
 </template>

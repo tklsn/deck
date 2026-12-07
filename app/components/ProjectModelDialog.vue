@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
-import { Repeat } from "@lucide/vue";
+import { RefreshCw } from "@lucide/vue";
 import ProviderModelSelect from "@/components/ProviderModelSelect.vue";
 import { Button } from "@/components/ui/button";
 import Modal from "#fobos-components/Modal.vue";
@@ -36,12 +36,12 @@ function toggle(value: boolean) {
   if (!saving.value) open.value = value;
 }
 
-async function save(regenerate: boolean) {
+async function save(regenerate: boolean, resume = true) {
   if (!ready.value || !provider.value) return;
   saving.value = true;
   error.value = "";
   try {
-    await service.changeModel(props.project.id, provider.value, model.value.trim(), regenerate);
+    await service.changeModel(props.project.id, provider.value, model.value.trim(), regenerate, resume);
     open.value = false;
   } catch {
     error.value = t("modelSaveError");
@@ -52,25 +52,26 @@ async function save(regenerate: boolean) {
 </script>
 
 <template>
-  <Modal v-model:open="visible" :title="t('changeModel')" :description="t('changeModelDescription')" :dismissible="!saving" :hide-close="saving" class="deck-fobos-muted">
+  <Modal v-model:open="visible" :title="t('projectModel')" :dismissible="!saving" :hide-close="saving" class="deck-fobos-muted">
     <div class="space-y-4">
       <ProviderModelSelect v-if="open" v-model:provider="provider" v-model:model="model" v-model:detecting="detecting" auto-detect :initial-provider="isProviderId(project.provider) ? project.provider : undefined" :initial-model="project.model" />
-      <Button as-child variant="link" class="h-auto px-0"><RouterLink to="/settings">{{ t('providers') }}</RouterLink></Button>
       <p v-if="busy" role="status" class="text-sm text-muted-foreground">{{ t('waitForGeneration') }}</p>
       <p v-if="error" role="alert" class="text-sm text-danger">{{ error }}</p>
-
-      <section class="space-y-2 border-t pt-4">
-        <p class="text-sm text-muted-foreground">{{ t('regenerateDescription') }}</p>
-        <Button v-if="!confirm" variant="destructive" :disabled="!ready" @click="confirm = true">{{ t('regenerate') }}</Button>
-        <div v-else class="flex flex-wrap gap-2">
-          <Button variant="outline" :disabled="saving" @click="confirm = false">{{ t('cancel') }}</Button>
-          <Button variant="destructive" :disabled="!ready" @click="save(true)">{{ t('confirmRegenerate') }}</Button>
+      <div class="grid gap-2 pt-2">
+        <Button :disabled="!ready" @click="save(false)">{{ t('saveAndResume') }}</Button>
+        <Button variant="ghost" :disabled="!ready" @click="save(false, false)">{{ t('saveOnly') }}</Button>
+      </div>
+      <section class="flex items-center justify-between gap-4 border-t pt-4">
+        <div>
+          <p class="text-sm font-bold">{{ t('regenerate') }}</p>
+          <p class="text-xs text-muted-foreground">{{ t('regenerateDescription') }}</p>
         </div>
+        <Button v-if="!confirm" variant="destructive" :disabled="!ready" @click="confirm = true"><RefreshCw />{{ t('regenerate') }}</Button>
+        <Button v-else variant="destructive" :disabled="!ready" @click="save(true)">{{ t('confirmRegenerate') }}</Button>
       </section>
     </div>
     <template #footer>
-      <Button variant="outline" :disabled="saving" @click="toggle(false)">{{ t('cancel') }}</Button>
-      <Button :disabled="!ready" @click="save(false)"><Repeat />{{ t('saveAndResume') }}</Button>
+      <Button variant="ghost" :disabled="saving" @click="toggle(false)">{{ t('cancel') }}</Button>
     </template>
   </Modal>
 </template>

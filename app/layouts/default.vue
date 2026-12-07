@@ -11,20 +11,20 @@ import { t } from "@/lib/i18n";
 import { appName } from "@/lib/featureFlags";
 
 const route = useRoute();
-const count = useLiveQuery(() => starterProjectDB.starterProjects.where("userId").equals("local").count(), 0);
+const count = useLiveQuery(() => starterProjectDB.starterProjects.where("userId").equals("local").count(), undefined);
 const title = computed(() => {
   if (route.path === "/settings") return t("providers");
   if (route.path === "/project/create") return t("newIdea");
-  return route.path === "/" ? t("projects") : appName;
+  if (route.path === "/") return t(count.value === 0 ? "home" : "projects");
+  return appName;
 });
-
 </script>
 
 <template>
   <SidebarProvider class="h-svh overflow-hidden">
     <AppSidebar :count="count" />
-    <SidebarInset class="m-2 min-w-0 overflow-hidden rounded-[12px]">
-      <ShellHeader :title="title" global />
+    <SidebarInset class="min-w-0 overflow-hidden border">
+      <ShellHeader :title="title" />
       <div class="flex min-h-0 flex-1 flex-col overflow-y-auto"><slot /></div>
     </SidebarInset>
   </SidebarProvider>

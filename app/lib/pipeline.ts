@@ -9,11 +9,12 @@ export const documents = [
 ] as const;
 
 export const pipeline = [...documents, { key: "epics", label: "epics", icon: Layers }] as const;
+export type PipelineKey = (typeof pipeline)[number]["key"];
 
 export const statuses = {
-  SUCCESS: { label: "SUCCESS", icon: Check, color: "text-primary", segment: "bg-primary-solid" },
+  SUCCESS: { label: "SUCCESS", icon: Check, color: "text-success", segment: "bg-primary" },
   DOING: { label: "PROCESSING", icon: LoaderCircle, color: "animate-spin text-primary", segment: "animate-pulse bg-primary" },
-  FAILURE: { label: "ERROR", icon: TriangleAlert, color: "text-danger", segment: "bg-danger" },
+  FAILURE: { label: "ERROR", icon: TriangleAlert, color: "text-danger", segment: "bg-danger-solid" },
   PENDING: { label: "PENDING", icon: Clock, color: "text-muted-foreground", segment: "bg-border" },
   SKIPPED: { label: "SKIPPED", icon: Clock, color: "text-muted-foreground", segment: "bg-border" },
 } as const;

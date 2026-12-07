@@ -45,8 +45,11 @@ function initAutoUpdater() {
 function createMainWindow() {
   mainWindow = new BrowserWindow({
     titleBarStyle: "hidden",
-    titleBarOverlay: { color: "#15191c", symbolColor: "#f1f4f1", height: 40 },
-    width: 1200,
+    // ponytail: fundo transparente e símbolo cinza servem aos dois temas; setTitleBarOverlay por IPC se precisar.
+    titleBarOverlay: { color: "#00000000", symbolColor: "#8a8f91", height: 56 },
+    minWidth: 1100,
+    minHeight: 700,
+    width: 1280,
     height: 800,
     icon: path.join(__dirname, "../build/icon.png"),
     webPreferences: {

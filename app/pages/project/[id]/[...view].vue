@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { useEventListener } from "@vueuse/core";
 import { computed, ref, watch } from "vue";
-import { ArrowLeft, ChevronDown, CircleStop, Copy, Download, Ellipsis, Repeat, Share2 } from "@lucide/vue";
+import { ArrowLeft, ChevronDown, ChevronRight, CircleStop, Cloud, Copy, Cpu, Download, Ellipsis, FileCode, Share2 } from "@lucide/vue";
 import ProjectDeleteDialog from "@/components/ProjectDeleteDialog.vue";
 import ProjectModelDialog from "@/components/ProjectModelDialog.vue";
-import Pager from "#fobos-components/Pager.vue";
+import StatusBadge from "#fobos-components/StatusBadge.vue";
 import AppSidebar from "@/components/AppSidebar.vue";
 import ShellHeader from "@/components/ShellHeader.vue";
 import DocumentReader from "@/components/DocumentReader.vue";
@@ -18,9 +18,9 @@ import { runningProjects, startProjectGeneration, stopProjectGeneration } from "
 import { artifactToMarkdown, useProjectExport } from "@/core/composables/useProjectExport";
 import { starterProjectDB as db, type StarterProjectRecord } from "@/core/database/StarterProjectDB";
 import { exportProjectJson } from "@/core/services/generation";
-import { isProviderId } from "@/core/adapters/LLMsManagement/providers";
+import { isLocal, isProviderId } from "@/core/adapters/LLMsManagement/providers";
 import type { AIStatus } from "@/core/domain/AIStatus";
-import { parseFeatures } from "@/lib/gherkin";
+import { formatFeature, parseFeatures } from "@/lib/gherkin";
 import { pipeline, documents, statuses } from "@/lib/pipeline";
 import { downloadJson, downloadText } from "@/lib/utils";
 import { providerLabel, t } from "@/lib/i18n";
@@ -51,7 +51,7 @@ const inEpics = computed(() => path.value[0] === "epics" && path.value.length <=
 const activeEpic = computed(() => inEpics.value && path.value[1] ? epics.value.find(({ epic }) => epic.id === path.value[1]) : undefined);
 const activeDocument = computed(() => path.value.length === 1 ? documents.find(({ key }) => key === path.value[0]) : undefined);
 const step = computed(() => activeDocument.value ?? (inEpics.value ? pipeline[5] : undefined));
-const title = computed(() => activeEpic.value?.epic.name ?? (step.value ? t(step.value.label) : t("unavailable")));
+const title = computed(() => activeEpic.value ? `${t("epics")} › ${activeEpic.value.epic.name}` : step.value ? t(step.value.label) : t("unavailable"));
 const activeStatus = computed(() => activeEpic.value?.state ?? (step.value ? status.value?.[step.value.key] ?? "PENDING" : "PENDING"));
 const reason = computed(() => {
   const reasons = status.value?.errors;
@@ -68,7 +68,17 @@ const markdown = computed(() => content.value ? artifactToMarkdown(content.value
 const currentIndex = computed(() => pipeline.findIndex((item) => item.key === step.value?.key));
 const previous = computed(() => pipeline[currentIndex.value - 1]);
 const next = computed(() => currentIndex.value >= 0 ? pipeline[currentIndex.value + 1] : undefined);
-const epicsExpanded = ref(inEpics.value);
+const epicTab = ref("stories");
+const doing = computed(() => pipeline.find(({ key }) => status.value?.[key] === "DOING"));
+const totals = computed(() => ({
+  epics: epics.value.length,
+  stories: epics.value.reduce((total, entry) => total + entry.stories.length, 0),
+  scenarios: epics.value.reduce((total, entry) => total + entry.scenarioCount, 0),
+}));
+const epicBadges = {
+  SUCCESS: ["success", "cardDone"], DOING: ["progress", "PROCESSING"], FAILURE: ["failure", "cardFailed"], PENDING: ["pending", "PENDING"], SKIPPED: ["pending", "SKIPPED"],
+} as const;
+const dots = { SUCCESS: "bg-success", DOING: "bg-primary animate-pulse", FAILURE: "bg-danger-solid", PENDING: "bg-border", SKIPPED: "bg-border" } as const;
 const feedback = ref("");
 const modelDialog = ref(false);
 const deleting = ref<StarterProjectRecord>();
@@ -85,8 +95,7 @@ useEventListener("keydown", (event: KeyboardEvent) => {
   }
 });
 
-watch(inEpics, (value) => { if (value) epicsExpanded.value = true; });
-watch(path, () => { feedback.value = ""; });
+watch(path, () => { feedback.value = ""; epicTab.value = "stories"; });
 
 async function copy(value: string) {
   try {
@@ -95,6 +104,10 @@ async function copy(value: string) {
   } catch {
     feedback.value = t("copyError");
   }
+}
+
+function copyScenarios() {
+  if (activeEpic.value) void copy(parseFeatures(activeEpic.value.epic.bdd).map(formatFeature).join("\n"));
 }
 
 function saveDocument() {
@@ -133,43 +146,48 @@ async function exportMarkdown() {
   <SidebarProvider class="h-svh overflow-hidden">
     <AppSidebar>
       <template #brand>
-        <SidebarMenuButton as-child><RouterLink to="/"><ArrowLeft />{{ t('back') }}</RouterLink></SidebarMenuButton>
-        <p class="truncate px-2 py-2 text-sm font-semibold" :title="project?.title">{{ project?.title }}</p>
+        <RouterLink to="/" class="flex items-center gap-2 px-2 pt-2 text-[13px] text-muted-foreground hover:text-foreground"><ArrowLeft class="size-4" />{{ t('back') }}</RouterLink>
+        <p class="truncate px-2 text-[15px] font-bold" :title="project?.title">{{ project?.title }}</p>
       </template>
       <template #default>
-        <div v-for="item in pipeline" :key="item.key" class="flex items-center gap-1">
-          <SidebarMenuButton as-child :is-active="step?.key === item.key">
+        <template v-for="item in pipeline" :key="item.key">
+          <SidebarMenuButton as-child :is-active="step?.key === item.key && !activeEpic" class="h-9 gap-2.5 rounded-lg px-3 text-[13px]">
             <RouterLink :to="`${base}/${item.key}`">
               <component :is="item.icon" />
-              <span class="flex-1">{{ t(item.label) }}</span>
-              <component :is="statuses[status?.[item.key] ?? 'PENDING'].icon" :class="statuses[status?.[item.key] ?? 'PENDING'].color" :aria-label="t(statuses[status?.[item.key] ?? 'PENDING'].label)" :title="t(statuses[status?.[item.key] ?? 'PENDING'].label)" />
+              <span class="flex-1 truncate">{{ t(item.label) }}</span>
+              <ChevronDown v-if="item.key === 'epics' && inEpics" class="text-muted-foreground" />
+              <component :is="statuses[status?.[item.key] ?? 'PENDING'].icon" :class="statuses[status?.[item.key] ?? 'PENDING'].color" :aria-label="t(statuses[status?.[item.key] ?? 'PENDING'].label)" />
             </RouterLink>
           </SidebarMenuButton>
-          <Button v-if="item.key === 'epics'" size="icon-sm" variant="ghost" :aria-expanded="epicsExpanded" :aria-label="t('epics')" :title="t('epics')" @click="epicsExpanded = !epicsExpanded"><ChevronDown :class="{ 'rotate-180': epicsExpanded }" /></Button>
-        </div>
-        <SidebarMenuButton v-for="{ epic, state } in epicsExpanded ? epics : []" :key="epic.id" as-child :is-active="activeEpic?.epic.id === epic.id">
-          <RouterLink class="pl-7" :to="`${base}/epics/${epic.id}`">
-            <span class="flex-1 truncate">{{ epic.name }}</span>
-            <component :is="statuses[state].icon" :class="statuses[state].color" :aria-label="t(statuses[state].label)" />
-          </RouterLink>
-        </SidebarMenuButton>
+        </template>
+        <template v-if="inEpics">
+          <SidebarMenuButton v-for="{ epic, state } in epics" :key="epic.id" as-child :is-active="activeEpic?.epic.id === epic.id" class="ml-3.5 h-9 w-[calc(100%-0.875rem)] gap-2.5 rounded-lg px-3 text-[13px]">
+            <RouterLink :to="`${base}/epics/${epic.id}`">
+              <span class="size-2 shrink-0 rounded-full" :class="dots[state]" :aria-label="t(statuses[state].label)" />
+              <span class="truncate">{{ epic.name }}</span>
+            </RouterLink>
+          </SidebarMenuButton>
+        </template>
       </template>
       <template #footer>
-        <div v-if="project" class="p-2 text-xs">
-          <p class="truncate font-medium">{{ project.model || t('model') }}</p>
-          <p v-if="isProviderId(project.provider)" class="text-muted-foreground">{{ providerLabel(project.provider) }}</p>
+        <div v-if="project" class="flex items-start gap-2.5 border-t px-3 pt-3 pb-1">
+          <component :is="isProviderId(project.provider) && !isLocal(project.provider) ? Cloud : Cpu" class="mt-0.5 size-4 shrink-0" />
+          <div class="min-w-0">
+            <p class="truncate text-xs">{{ [isProviderId(project.provider) && providerLabel(project.provider), project.model].filter(Boolean).join(' · ') }}</p>
+            <button type="button" class="text-[11px] text-primary hover:underline" @click="modelDialog = true">{{ t('changeModel') }}</button>
+          </div>
         </div>
-        <SidebarMenuButton v-if="project" @click="modelDialog = true"><Repeat />{{ t('changeModel') }}</SidebarMenuButton>
       </template>
     </AppSidebar>
 
-    <SidebarInset class="m-2 min-w-0 overflow-hidden rounded-[12px]">
-      <ShellHeader :title="title" :global="false">
+    <SidebarInset class="min-w-0 overflow-hidden border">
+      <ShellHeader :title="title">
         <template v-if="project">
-          <Button v-if="busy" variant="outline" size="icon-sm" :aria-label="t('stopGeneration')" :title="t('stopGeneration')" @click="stopProjectGeneration(id)"><CircleStop /></Button>
+          <Button v-if="busy" variant="ghost" size="icon-sm" :aria-label="t('stopGeneration')" :title="t('stopGeneration')" @click="stopProjectGeneration(id)"><CircleStop /></Button>
           <Button v-if="markdown" variant="ghost" size="icon-sm" :aria-label="t('copy')" :title="t('copy') + ' (Ctrl+Alt+C)'" aria-keyshortcuts="Control+Alt+C" @click="copy(markdown)"><Copy /></Button>
           <Button v-if="markdown" variant="ghost" size="icon-sm" :aria-label="t('downloadMarkdown')" :title="t('downloadMarkdown') + ' (Ctrl+Alt+S)'" aria-keyshortcuts="Control+Alt+S" @click="saveDocument"><Download /></Button>
-          <Button variant="ghost" size="icon-sm" :aria-label="t('shareProject')" :title="t('shareProject')" @click="exportFile(true)"><Share2 /></Button>
+          <Button v-if="inEpics && !activeEpic" variant="ghost" size="icon-sm" :aria-label="t('shareProject')" :title="t('shareProject')" @click="exportFile(true)"><Share2 /></Button>
+          <Button v-if="activeEpic && epicTab === 'scenarios'" variant="ghost" size="icon-sm" :aria-label="t('copyFeature')" :title="t('copyFeature')" @click="copyScenarios"><FileCode /></Button>
           <DropdownMenu>
             <DropdownMenuTrigger as-child>
               <Button size="icon-sm" variant="ghost" :aria-label="t('projectActions')" :title="t('projectActions')"><Ellipsis /></Button>
@@ -182,31 +200,34 @@ async function exportMarkdown() {
           </DropdownMenu>
         </template>
       </ShellHeader>
-      <div class="min-h-0 flex-1 space-y-4 overflow-y-auto p-5" :key="route.path">
+      <div class="min-h-0 flex-1 overflow-y-auto px-[60px] pt-6 pb-10" :key="route.path">
         <p v-if="!data" role="status">{{ t('loading') }}</p>
         <p v-else-if="!project || !step || (inEpics && path[1] && !activeEpic)" class="text-muted-foreground">{{ t('unavailable') }}</p>
         <template v-else>
-          <p v-if="feedback" role="status" class="text-sm">{{ feedback }}</p>
-          <GenerationNotice :status="activeStatus" :reason="reason" :done="done" :total="pipeline.length" :busy="busy" @retry="startProjectGeneration(id)" @change="modelDialog = true" />
-          <DocumentReader v-if="activeDocument && content" :content="content" />
-          <EpicReader v-else-if="activeEpic" :epic="activeEpic.epic" :stories="activeEpic.stories" @copy="copy" />
-          <ul v-else-if="inEpics" class="divide-y rounded-lg border">
-            <li v-for="{ epic, state, stories, scenarioCount } in epics" :key="epic.id">
-              <RouterLink :to="`${base}/epics/${epic.id}`" class="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md px-3 py-2.5 hover:bg-muted">
-                <span class="font-medium">{{ epic.name }}</span>
-                <span class="text-xs text-muted-foreground">{{ t('epicCounts', { stories: stories.length, scenarios: scenarioCount }) }}</span>
-                <span class="flex items-center gap-1 text-xs" :class="state === 'FAILURE' ? 'text-danger' : 'text-muted-foreground'">
-                  <component :is="statuses[state].icon" class="size-3.5" :class="statuses[state].color" />{{ t(statuses[state].label) }}
-                </span>
-              </RouterLink>
-            </li>
-          </ul>
-          <Pager
-            v-if="previous || next"
-            :prev="previous && { to: `${base}/${previous.key}`, label: t(previous.label) }"
-            :next="next && { to: `${base}/${next.key}`, label: t(next.label) }"
-            class="deck-fobos-muted mx-auto max-w-[70ch] border-t pt-4"
-          />
+          <p v-if="feedback" role="status" class="mb-3 text-sm">{{ feedback }}</p>
+          <GenerationNotice v-if="activeStatus !== 'SUCCESS' && !(activeStatus === 'DOING' && content)" :status="activeStatus" :reason="reason" :step-key="step.key" :saved="pipeline.filter(({ key }) => status?.[key] === 'SUCCESS').map(({ label }) => t(label).toLowerCase())" :current="t((doing ?? step).label)" :done="done" :total="pipeline.length" :busy="busy" @retry="startProjectGeneration(id)" />
+          <template v-if="activeDocument && content">
+            <DocumentReader :content="content" />
+            <nav v-if="previous || next" class="mt-12 flex max-w-[640px] justify-between gap-5" :aria-label="t('documentNavigation')">
+              <Button v-if="previous" as-child variant="outline" size="lg"><RouterLink :to="`${base}/${previous.key}`">← {{ t(previous.label) }}</RouterLink></Button>
+              <Button v-if="next" as-child size="lg" class="ml-auto"><RouterLink :to="`${base}/${next.key}`">{{ t(next.label) }} →</RouterLink></Button>
+            </nav>
+          </template>
+          <EpicReader v-else-if="activeEpic" v-model:tab="epicTab" :epic="activeEpic.epic" :stories="activeEpic.stories" />
+          <div v-else-if="inEpics && epics.length" class="max-w-[700px]">
+            <p class="mb-3 text-[13px] text-muted-foreground">{{ t('epicsSummary', totals) }}</p>
+            <ul class="space-y-3">
+              <li v-for="{ epic, state, stories, scenarioCount } in epics" :key="epic.id">
+                <RouterLink :to="`${base}/epics/${epic.id}`" class="relative block rounded-[10px] border bg-card py-3.5 pr-28 pl-5 hover:border-primary">
+                  <p class="text-[15px] font-bold">{{ epic.name }}</p>
+                  <p class="mt-1 line-clamp-1 text-[13px] text-muted-foreground">{{ epic.description }}</p>
+                  <p class="mt-1 text-xs text-muted-foreground">{{ t('epicCounts', { stories: stories.length, scenarios: scenarioCount }) }}</p>
+                  <StatusBadge class="deck-fobos-muted absolute top-3.5 right-5 border border-current/30 py-1" :status="epicBadges[state][0]" :label="t(epicBadges[state][1])" />
+                  <ChevronRight class="absolute right-5 bottom-4 size-4 text-muted-foreground" />
+                </RouterLink>
+              </li>
+            </ul>
+          </div>
         </template>
       </div>
       <ProjectModelDialog v-if="project" v-model:open="modelDialog" :project="project" />

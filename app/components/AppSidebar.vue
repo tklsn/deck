@@ -1,16 +1,21 @@
 <script setup lang="ts">
-import { Cpu, LayoutGrid, Plus } from "@lucide/vue";
+import { KeyRound, Layers, Monitor, Moon, Plus, Sun } from "@lucide/vue";
 import { useColorMode } from "@vueuse/core";
-import logo from "@/assets/logo.svg";
+import { computed } from "vue";
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenuButton } from "@/components/ui/sidebar";
 import { useSidebar } from "@/components/ui/sidebar/utils";
-import { appName } from "@/lib/featureFlags";
 import { t } from "@/lib/i18n";
 
 defineProps<{ count?: number }>();
-const mode = useColorMode();
+const mode = useColorMode({ emitAuto: true });
 const { setOpenMobile } = useSidebar();
+const themes = ["auto", "light", "dark"] as const;
+const themeIcon = computed(() => ({ light: Sun, dark: Moon, auto: Monitor })[mode.value as (typeof themes)[number]] ?? Monitor);
+const themeName = computed(() => t(mode.value === "light" ? "light" : mode.value === "dark" ? "dark" : "system"));
 
+function nextTheme() {
+  mode.value = themes[(themes.indexOf(mode.value as (typeof themes)[number]) + 1) % themes.length]!;
+}
 function closeAfterNavigation(event: MouseEvent) {
   if (event.target instanceof Element && event.target.closest("a")) setOpenMobile(false);
 }
@@ -18,43 +23,41 @@ function closeAfterNavigation(event: MouseEvent) {
 
 <template>
   <Sidebar variant="inset">
-    <SidebarHeader @click="closeAfterNavigation">
+    <SidebarHeader class="px-0 pt-1 pb-0" @click="closeAfterNavigation">
       <slot name="brand">
-        <RouterLink to="/" class="flex items-center gap-2 px-2 py-1">
-          <img :src="logo" alt="" class="size-8" />
-          <span class="font-semibold">{{ appName }}</span>
+        <RouterLink to="/" class="flex items-center gap-2 px-2 pt-1">
+          <span class="grid size-8 place-items-center rounded-lg bg-primary text-primary-foreground"><Layers class="size-4" /></span>
+          <span class="grid leading-tight">
+            <span class="text-sm font-bold">D.E.C.K</span>
+            <span class="text-[11px] text-muted-foreground">{{ t('poweredBy') }}</span>
+          </span>
         </RouterLink>
       </slot>
     </SidebarHeader>
-    <SidebarContent class="p-2" @click="closeAfterNavigation">
+    <SidebarContent class="gap-1 pt-6" @click="closeAfterNavigation">
       <slot>
-        <SidebarMenuButton as-child :is-active="$route.path === '/'">
+        <SidebarMenuButton as-child :is-active="$route.path === '/'" class="h-9 gap-2.5 rounded-lg px-3 text-[13px]">
           <RouterLink to="/">
-            <LayoutGrid /><span class="flex-1">{{ t('projects') }}</span><span>{{ count }}</span>
+            <Layers /><span class="flex-1">{{ t('projects') }}</span><span class="text-xs text-muted-foreground">{{ count }}</span>
           </RouterLink>
         </SidebarMenuButton>
-        <SidebarMenuButton as-child :is-active="$route.path === '/project/create'">
-          <RouterLink to="/project/create">
-            <Plus /><span>{{ t('newIdea') }}</span>
+        <SidebarMenuButton as-child :is-active="$route.path === '/project/create'" class="h-9 gap-2.5 rounded-lg px-3 text-[13px]">
+          <RouterLink to="/project/create" aria-keyshortcuts="Control+N">
+            <Plus /><span class="flex-1">{{ t('newIdea') }}</span><span class="text-[11px] text-muted-foreground">Ctrl N</span>
           </RouterLink>
         </SidebarMenuButton>
       </slot>
     </SidebarContent>
-    <SidebarFooter class="gap-2">
+    <SidebarFooter class="gap-1 px-0">
       <slot name="footer">
-        <SidebarMenuButton as-child :is-active="$route.path === '/settings'">
+        <SidebarMenuButton as-child :is-active="$route.path === '/settings'" class="h-9 gap-2.5 rounded-lg px-3 text-[13px]">
           <RouterLink to="/settings" @click="setOpenMobile(false)">
-            <Cpu /><span>{{ t('providers') }}</span>
+            <KeyRound /><span>{{ t('providers') }}</span>
           </RouterLink>
         </SidebarMenuButton>
-        <label class="flex items-center justify-between gap-2 px-2 pb-2 text-sm">
-          {{ t('theme') }}
-          <select v-model="mode" class="rounded-md border bg-background px-2 py-1">
-            <option value="auto">{{ t('system') }}</option>
-            <option value="light">{{ t('light') }}</option>
-            <option value="dark">{{ t('dark') }}</option>
-          </select>
-        </label>
+        <SidebarMenuButton class="h-9 gap-2.5 rounded-lg px-3 text-[13px]" :title="`${t('theme')}: ${themeName}`" :aria-label="`${t('theme')}: ${themeName}`" @click="nextTheme">
+          <component :is="themeIcon" /><span>{{ t('theme') }}</span>
+        </SidebarMenuButton>
       </slot>
     </SidebarFooter>
   </Sidebar>

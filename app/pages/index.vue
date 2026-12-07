@@ -1,17 +1,17 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import { useRouter } from "vue-router";
-import { Ellipsis, Spade, Upload } from "@lucide/vue";
+import { Plus, Search, Upload } from "@lucide/vue";
 import { Button } from "@/components/ui/button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import StatusBadge from "#fobos-components/StatusBadge.vue";
-import Input from "#fobos-components/Input.vue";
+import AiCard from "@/components/AiCard.vue";
+import ProjectCard from "@/components/ProjectCard.vue";
+import type { ProviderId } from "@/core/adapters/LLMsManagement/providers";
 import { useLiveQuery } from "@/core/composables/useLiveQuery";
 import { starterProjectDB, type StarterProjectRecord } from "@/core/database/StarterProjectDB";
 import { exportProjectJson, importProjectJson } from "@/core/services/generation";
 import ProjectDeleteDialog from "@/components/ProjectDeleteDialog.vue";
 import { downloadJson } from "@/lib/utils";
-import { pipeline, statuses } from "@/lib/pipeline";
+import { pipeline } from "@/lib/pipeline";
 import { locale, t } from "@/lib/i18n";
 
 const router = useRouter();
@@ -28,7 +28,9 @@ const data = useLiveQuery(async () => {
 }, null);
 const search = ref("");
 const filter = ref("");
-const badgeStyles = { SUCCESS: "success", DOING: "progress", FAILURE: "failure", PENDING: "pending" } as const;
+const filters = [["", "filterAll"], ["DOING", "filterDoing"], ["FAILURE", "filterFailed"]] as const;
+const provider = ref<ProviderId | "">("");
+const model = ref("");
 const filtered = computed(() => data.value?.filter(({ project, overall }) =>
   (!filter.value || overall === filter.value)
   && [project.title, project.prompt, project.model].some((value) =>
@@ -58,58 +60,49 @@ async function exportFile(project: StarterProjectRecord) {
 </script>
 
 <template>
-  <section class="space-y-5 p-5">
-    <div class="flex flex-wrap items-center gap-2">
-      <template v-if="data?.length">
-        <Input class="deck-fobos-muted max-w-xs" v-model="search" :placeholder="t('searchProjects')" :aria-label="t('searchProjects')" type="search" />
-        <select v-model="filter" class="h-9 rounded-md border bg-background px-2 text-sm" :aria-label="t('filterStatus')">
-          <option value="">{{ t('allStatuses') }}</option>
-          <option v-for="(status, key) in statuses" :key="key" :value="key">{{ t(status.label) }}</option>
-        </select>
-      </template>
-      <input ref="input" type="file" accept=".json,application/json" class="hidden" @change="loadFile" />
-      <Button class="ml-auto" variant="outline" :aria-label="t('importProject')" :title="t('importProject')" @click="input?.click()"><Upload />{{ t('importProject') }}</Button>
+  <input ref="input" type="file" accept=".json,application/json" class="hidden" @change="loadFile" />
+  <p v-if="!data" role="status" class="p-10 text-muted-foreground">{{ t('loading') }}</p>
+
+  <section v-else-if="!data.length" class="mx-auto w-full max-w-[600px] px-4 pt-16 pb-10">
+    <h2 class="font-serif text-[28px] leading-tight">{{ t('startTitle') }}</h2>
+    <p class="mt-2 text-sm text-muted-foreground">{{ t('startSubtitle') }}</p>
+    <h3 class="mt-9 mb-3 text-base font-bold">{{ t('stepAI') }}</h3>
+    <AiCard v-model:provider="provider" v-model:model="model" announce />
+    <RouterLink to="/settings" class="mt-3 inline-block text-[13px] font-bold text-primary">{{ t('pasteKey') }}</RouterLink>
+    <h3 class="mt-12 mb-2 text-base font-bold">{{ t('stepIdea') }}</h3>
+    <p class="text-[13px] text-muted-foreground">{{ t('stepIdeaDescription') }}</p>
+    <Button as-child class="mt-5 w-[140px]">
+      <RouterLink :to="{ path: '/project/create', query: provider ? { provider, model } : {} }"><Plus />{{ t('newIdea') }}</RouterLink>
+    </Button>
+    <div class="mt-9 flex items-center justify-between gap-4 border-t pt-3">
+      <span class="text-[13px] text-muted-foreground">{{ t('haveFile') }}</span>
+      <Button variant="outline" @click="input?.click()"><Upload />{{ t('importProject') }}</Button>
     </div>
-    <p v-if="error" role="alert" class="text-danger">{{ error }}</p>
-    <p v-if="!data" role="status" class="text-muted-foreground">{{ t('loading') }}</p>
-    <div v-else-if="!data.length" class="grid min-h-80 place-content-center justify-items-center gap-4 text-center">
-      <Spade class="size-11 text-primary" aria-hidden="true" />
-      <h2 class="text-xl font-semibold">{{ t('firstProject') }}</h2>
-      <p class="text-sm text-muted-foreground">{{ t('firstProjectDescription') }}</p>
-      <Button as-child><RouterLink to="/project/create">{{ t('start') }}</RouterLink></Button>
-    </div>
-    <p v-else-if="!filtered?.length" class="text-sm text-muted-foreground">{{ t('noMatches') }}</p>
-    <div v-else class="flex flex-wrap gap-4">
-      <article v-for="{ project, steps, overall } in filtered" :key="project.id" class="relative h-[252px] w-44 rounded-xl border bg-card shadow-sm hover:border-primary">
-        <RouterLink :to="`/project/${project.id}`" class="flex h-full flex-col gap-2 rounded-xl p-3">
-          <span class="grid justify-items-start text-base font-bold leading-none text-primary" aria-hidden="true">
-            {{ project.title.trim().charAt(0).toUpperCase() || '?' }}<Spade class="mt-1 size-3 fill-current" />
-          </span>
-          <span class="line-clamp-3 text-sm font-semibold">{{ project.title }}</span>
-          <span class="line-clamp-2 text-xs text-muted-foreground">{{ project.prompt }}</span>
-          <span class="mt-auto grid grid-cols-6 gap-1" :aria-label="steps.map((step) => t(statuses[step].label)).join(', ')">
-            <span v-for="(step, index) in steps" :key="index" class="h-1 rounded-full" :class="statuses[step].segment" />
-          </span>
-          <span class="flex items-center gap-2">
-            <StatusBadge class="deck-fobos-muted" :status="badgeStyles[overall]" :label="t(statuses[overall].label)" />
-            <Spade class="ml-auto size-3 rotate-180 fill-current text-primary" aria-hidden="true" />
-          </span>
-          <span class="flex justify-between gap-2 text-xs text-muted-foreground">
-            <span class="truncate" :title="project.model">{{ project.model }}</span>
-            <time v-if="project.createdAt" class="shrink-0" :datetime="new Date(project.createdAt).toISOString()">{{ new Date(project.createdAt).toLocaleDateString(locale) }}</time>
-          </span>
-        </RouterLink>
-        <DropdownMenu>
-          <DropdownMenuTrigger as-child>
-            <Button class="absolute right-2 top-2" size="icon-sm" variant="ghost" :aria-label="t('projectActions')" :title="t('projectActions')"><Ellipsis /></Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem @select="exportFile(project)">{{ t('exportProject') }}</DropdownMenuItem>
-            <DropdownMenuItem @select="deleting = project">{{ t('deleteProject') }}</DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </article>
-    </div>
-    <ProjectDeleteDialog v-model="deleting" />
+    <p v-if="error" role="alert" class="mt-3 text-sm text-danger">{{ error }}</p>
   </section>
+
+  <section v-else class="pt-6 pr-6 pb-10 pl-10">
+    <div class="flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <h2 class="font-serif text-[28px] leading-tight">{{ t('projects') }}</h2>
+        <p class="mt-1 text-[13px] text-muted-foreground">{{ data.length === 1 ? t('projectStored') : t('projectsStored', { count: data.length }) }}</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-3">
+        <label class="flex h-9 w-[280px] items-center gap-2 rounded-md border border-input bg-card px-3">
+          <Search class="size-4 text-muted-foreground" />
+          <input v-model="search" type="search" class="min-w-0 flex-1 bg-transparent text-sm outline-none" :placeholder="t('searchProjects')" :aria-label="t('searchProjects')" />
+        </label>
+        <div class="flex h-9 items-center rounded-lg border bg-card p-0.5" role="group" :aria-label="t('filterStatus')">
+          <button v-for="[value, label] in filters" :key="value" type="button" class="h-full rounded-md px-4 text-sm" :class="filter === value ? 'bg-accent font-medium' : 'text-muted-foreground'" :aria-pressed="filter === value" @click="filter = value">{{ t(label) }}</button>
+        </div>
+        <Button variant="outline" @click="input?.click()"><Upload />{{ t('import') }}</Button>
+      </div>
+    </div>
+    <p v-if="error" role="alert" class="mt-3 text-sm text-danger">{{ error }}</p>
+    <p v-if="!filtered?.length" class="mt-10 text-sm text-muted-foreground">{{ t('noMatches') }}</p>
+    <div v-else class="mt-14 flex flex-wrap gap-4">
+      <ProjectCard v-for="entry in filtered" :key="entry.project.id" :project="entry.project" :steps="entry.steps" :overall="entry.overall" @export="exportFile(entry.project)" @delete="deleting = entry.project" />
+    </div>
+  </section>
+  <ProjectDeleteDialog v-model="deleting" />
 </template>

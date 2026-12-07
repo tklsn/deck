@@ -9,11 +9,11 @@ export const buttonVariants = cva(
     variants: {
       variant: {
         default:
-          "bg-primary-solid text-primary-foreground hover:bg-primary-solid-hover",
+          "bg-primary text-primary-foreground hover:bg-primary-hover",
         destructive:
           "border border-danger text-danger hover:bg-danger-soft focus-visible:ring-danger/30",
         outline:
-          "border bg-background shadow-xs hover:bg-accent hover:text-accent-foreground dark:bg-input/30 dark:border-input dark:hover:bg-input/50",
+          "border border-input bg-card hover:bg-accent",
         secondary:
           "bg-secondary text-secondary-foreground hover:bg-secondary/80",
         ghost:

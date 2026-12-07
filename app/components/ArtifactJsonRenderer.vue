@@ -56,13 +56,13 @@ function itemText(item: JsonObject): string {
   <MarkdownRenderer v-if="!parsed" :content="content" />
 
   <div v-else class="space-y-8">
-    <h2 v-if="sectionTitle" class="text-2xl font-semibold">{{ sectionTitle }}</h2>
+    <h2 v-if="sectionTitle" class="font-serif text-[26px] leading-tight">{{ sectionTitle }}</h2>
 
     <template v-for="[key, value] in fields" :key="key">
       <!-- Skip empty values -->
       <template v-if="value !== null && value !== undefined && value !== '' && !(Array.isArray(value) && value.length === 0)">
         <section class="space-y-3">
-          <h3 v-if="fieldLabel(key)" class="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+          <h3 v-if="fieldLabel(key)" class="text-[17px] font-bold">
             {{ fieldLabel(key) }}
           </h3>
 

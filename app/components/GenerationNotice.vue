@@ -1,29 +1,40 @@
 <script setup lang="ts">
-import { RefreshCw } from "@lucide/vue";
+import { KeyRound, RefreshCw, TriangleAlert } from "@lucide/vue";
 import { Button } from "@/components/ui/button";
 import type { AIStatus } from "@/core/domain/AIStatus";
 import type { GenerationErrorInfo } from "@/core/domain/GenerationErrorInfo";
-import { statuses } from "@/lib/pipeline";
-import { t } from "@/lib/i18n";
+import { locale, t } from "@/lib/i18n";
+import type { PipelineKey } from "@/lib/pipeline";
 
-defineProps<{ status: AIStatus; reason?: GenerationErrorInfo; done: number; total: number; busy: boolean }>();
-defineEmits<{ retry: []; change: [] }>();
+defineProps<{ status: AIStatus; reason?: GenerationErrorInfo; stepKey: PipelineKey; saved: string[]; current: string; done: number; total: number; busy: boolean }>();
+defineEmits<{ retry: [] }>();
+const skeleton = [300, 640, 610, 630, 420, 0, 240, 640, 590, 360];
 </script>
 
 <template>
-  <section v-if="status !== 'SUCCESS'" :role="status === 'FAILURE' ? 'alert' : 'status'" class="rounded-lg border p-4 text-sm" :class="status === 'FAILURE' ? 'border-danger/40 bg-danger-soft' : 'bg-muted'">
-    <div class="flex items-start gap-3">
-      <component :is="statuses[status].icon" class="mt-0.5 size-4 shrink-0" :class="statuses[status].color" />
-      <div class="space-y-2">
-        <p class="font-medium">{{ status === 'FAILURE' ? reason?.title || t('generationFailed') : t(status === 'DOING' ? 'generationActive' : 'generationPending') }}</p>
-        <p v-if="status === 'FAILURE'">{{ reason?.next }} {{ t('completedSaved') }}</p>
-        <p class="text-muted-foreground">{{ t('documentsProgress', { done, total }) }}</p>
-        <progress class="w-full accent-primary" :value="done" :max="total" :aria-label="t('documentsProgress', { done, total })" />
-        <div v-if="!busy" class="flex flex-wrap gap-2">
-          <Button size="sm" variant="outline" @click="$emit('retry')"><RefreshCw />{{ t(status === 'FAILURE' ? 'retry' : 'resume') }}</Button>
-          <Button v-if="status === 'FAILURE'" size="sm" variant="outline" @click="$emit('change')">{{ t('changeModel') }}</Button>
-        </div>
-      </div>
+  <section v-if="status === 'FAILURE'" role="alert" class="mx-7 max-w-[640px] rounded-xl bg-danger-soft p-7">
+    <h2 class="flex items-center gap-2.5 text-lg font-bold"><TriangleAlert class="size-4 shrink-0 text-danger-solid" />{{ t(`failed_${stepKey}`) }}</h2>
+    <p class="mt-3 text-sm">{{ reason?.title || t('generationFailed') }} {{ reason?.next }}</p>
+    <p class="mt-3 text-[13px] text-muted-foreground">{{ saved.length ? t('stillSaved', { list: new Intl.ListFormat(locale).format(saved) }) : t('completedSaved') }}</p>
+    <div class="mt-10 flex flex-wrap gap-3">
+      <Button :disabled="busy" @click="$emit('retry')"><RefreshCw />{{ t('retry') }}</Button>
+      <Button as-child variant="outline"><RouterLink to="/settings"><KeyRound />{{ t('openProviders') }}</RouterLink></Button>
     </div>
+  </section>
+
+  <section v-else role="status" class="mx-7 max-w-[640px]">
+    <div class="rounded-xl border bg-card p-4">
+      <h2 class="font-serif text-base font-bold">{{ t(busy ? 'generatingProject' : 'generationPending') }}</h2>
+      <progress class="mt-3 block h-2 w-3/5 overflow-hidden rounded-full [&::-webkit-progress-bar]:bg-border [&::-webkit-progress-value]:bg-primary" :value="done" :max="total" :aria-label="t('readyCount', { done, total })" />
+      <p v-if="busy" class="mt-3 text-[13px]">{{ t('generatingNow', { step: current }) }}</p>
+      <p class="mt-1 text-[13px] text-muted-foreground">{{ t('readyCount', { done, total }) }}</p>
+      <Button v-if="!busy" class="mt-3" size="sm" @click="$emit('retry')"><RefreshCw />{{ t('resume') }}</Button>
+    </div>
+    <template v-if="busy">
+      <p class="mt-6 text-[13px] text-muted-foreground">{{ t('writing', { step: current }) }}</p>
+      <div class="mt-10 space-y-3" aria-hidden="true">
+        <div v-for="(width, index) in skeleton" :key="index" class="h-3.5 animate-pulse rounded bg-card" :class="!width && 'opacity-0'" :style="{ width: `${width}px`, maxWidth: '100%' }" />
+      </div>
+    </template>
   </section>
 </template>

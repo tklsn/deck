@@ -94,14 +94,14 @@ export class StarterProjectService {
     await this.deleteProjectByIdUseCase.execute({ id });
   }
 
-  async changeModel(id: string, provider: ProviderId, model: string, regenerate: boolean): Promise<void> {
+  async changeModel(id: string, provider: ProviderId, model: string, regenerate: boolean, resume = true): Promise<void> {
     if (runningProjects.value.has(id)) throw new Error("Generation in progress");
     await starterProjectDB.transaction("rw", starterProjectDB.tables, async () => {
       const updated = await starterProjectDB.starterProjects.update(id, { provider, model, updatedAt: new Date() });
       if (!updated) throw new Error("Project not found");
       if (regenerate) await resetProjectGeneration(id);
     });
-    startProjectGeneration(id);
+    if (resume) startProjectGeneration(id);
   }
 
   async getProjectStatus(id: string): Promise<StarterProjectStatus> {
