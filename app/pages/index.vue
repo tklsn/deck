@@ -1,201 +1,117 @@
 <script setup lang="ts">
-import { Button } from "@/components/ui/button";
-import {
-  ContextMenu,
-  ContextMenuContent,
-  ContextMenuItem,
-  ContextMenuTrigger,
-} from "@/components/ui/context-menu";
-import { flags } from "@/lib/featureFlags";
-import { Icon } from "@iconify/vue";
+import { computed, ref } from "vue";
 import { useRouter } from "vue-router";
+import { Ellipsis, Spade, Upload } from "@lucide/vue";
+import { Button } from "@/components/ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Input } from "@/components/ui/input";
 import { useLiveQuery } from "@/core/composables/useLiveQuery";
-import type { StarterProjectRecord } from "@/core/database/StarterProjectDB";
-import { starterProjectDB } from "@/core/database/StarterProjectDB";
-import { importProjectJson } from "@/core/services/generation";
+import { starterProjectDB, type StarterProjectRecord } from "@/core/database/StarterProjectDB";
+import { exportProjectJson, importProjectJson } from "@/core/services/generation";
 import { StarterProjectService } from "@/core/services/starter_project";
-import { ref } from "vue";
+import { downloadJson } from "@/lib/utils";
+import { pipeline, statuses } from "@/lib/pipeline";
+import { locale, t } from "@/lib/i18n";
 
-const LOCAL_USER_ID = "local";
 const router = useRouter();
 const service = new StarterProjectService();
-
-const projects = useLiveQuery(
-  () =>
-    starterProjectDB.starterProjects
-      .where("userId")
-      .equals(LOCAL_USER_ID)
-      .toArray(),
-  [] as StarterProjectRecord[],
-);
-
-function projectRank(title: string): string {
-  return title.trim().charAt(0).toUpperCase() || "?";
-}
-
-const fileInput = ref<HTMLInputElement | null>(null);
-
-// Importa um .json exportado pelo D.E.C.K (formato @tklsn/generation-core) como projeto novo.
-async function handleImport(event: Event): Promise<void> {
-  const input = event.target as HTMLInputElement;
-  const file = input.files?.[0];
-  input.value = "";
+const data = useLiveQuery(async () => {
+  const projects = await starterProjectDB.starterProjects.where("userId").equals("local").toArray();
+  const entries = await Promise.all(projects.map(async (project) => {
+    const status = await starterProjectDB.starterProjectStatuses.where("projectId").equals(project.id).first();
+    const steps = pipeline.map(({ key }) => status?.[key] ?? "PENDING");
+    const overall = steps.includes("FAILURE") ? "FAILURE" : steps.includes("DOING") ? "DOING" : steps.every((step) => step === "SUCCESS") ? "SUCCESS" : "PENDING";
+    return { project, steps, overall } as const;
+  }));
+  return entries.sort((a, b) => Number(b.project.updatedAt ?? 0) - Number(a.project.updatedAt ?? 0));
+}, null);
+const search = ref("");
+const filter = ref("");
+const filtered = computed(() => data.value?.filter(({ project, overall }) =>
+  (!filter.value || overall === filter.value)
+  && [project.title, project.prompt, project.model].some((value) =>
+    value?.toLocaleLowerCase(locale).includes(search.value.trim().toLocaleLowerCase(locale))),
+));
+const input = ref<HTMLInputElement>();
+const error = ref("");
+async function loadFile(event: Event) {
+  const target = event.target as HTMLInputElement;
+  const file = target.files?.[0];
+  target.value = "";
   if (!file) return;
+  error.value = "";
   try {
-    const id = await importProjectJson(await file.text(), LOCAL_USER_ID);
-    router.push(`/project/${id}`);
-  } catch (e) {
-    alert(`Não foi possível importar o projeto: ${(e as Error).message}`);
+    await router.push(`/project/${await importProjectJson(await file.text())}`);
+  } catch {
+    error.value = t("importError");
   }
 }
-
-async function handleDelete(project: StarterProjectRecord): Promise<void> {
-  if (
-    !window.confirm(
-      `Apagar projeto "${project.title}"? Essa ação não pode ser desfeita.`,
-    )
-  ) {
-    return;
+async function exportFile(project: StarterProjectRecord) {
+  try {
+    downloadJson(await exportProjectJson(project.id), `${project.title.replace(/[^a-z0-9]/gi, "_")}.deck.json`);
+  } catch {
+    error.value = t("exportError");
   }
-  await service.deleteProject(project.id);
+}
+async function remove(project: StarterProjectRecord) {
+  if (window.confirm(t("deleteDescription", { title: project.title }))) {
+    await service.deleteProject(project.id);
+  }
 }
 </script>
 
 <template>
-  <div class="flex flex-1 flex-col gap-6 p-6">
-    <!-- Header -->
-    <div class="flex items-center justify-between">
-      <div>
-        <h1 class="text-xl font-semibold tracking-tight">Meus Projetos</h1>
-        <p
-          v-if="projects.length > 0"
-          class="text-sm text-muted-foreground mt-0.5"
-        >
-          {{ projects.length }} projeto{{ projects.length !== 1 ? "s" : "" }}
-        </p>
-      </div>
-      <div class="flex gap-2">
-        <input
-          ref="fileInput"
-          type="file"
-          accept=".json,application/json"
-          class="hidden"
-          @change="handleImport"
-        />
-        <Button size="sm" variant="outline" @click="fileInput?.click()">
-          <Icon icon="lucide:upload" class="mr-1.5 h-3.5 w-3.5" />
-          Importar projeto
-        </Button>
-        <Button size="sm" @click="router.push('/project/create')">
-          <Icon icon="lucide:sparkles" class="mr-1.5 h-3.5 w-3.5" />
-          Nova Ideia
-        </Button>
-      </div>
+  <section class="space-y-5 p-5">
+    <div class="flex flex-wrap items-center gap-2">
+      <template v-if="data?.length">
+        <Input v-model="search" class="max-w-xs" :placeholder="t('searchProjects')" :aria-label="t('searchProjects')" type="search" />
+        <select v-model="filter" class="h-9 rounded-md border bg-background px-2 text-sm" :aria-label="t('filterStatus')">
+          <option value="">{{ t('allStatuses') }}</option>
+          <option v-for="(status, key) in statuses" :key="key" :value="key">{{ t(status.label) }}</option>
+        </select>
+      </template>
+      <input ref="input" type="file" accept=".json,application/json" class="hidden" @change="loadFile" />
+      <Button class="ml-auto" variant="outline" :aria-label="t('importProject')" :title="t('importProject')" @click="input?.click()"><Upload />{{ t('importProject') }}</Button>
     </div>
-
-    <!-- Project grid — card-style -->
-    <div
-      v-if="projects.length > 0"
-      class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4"
-    >
-      <ContextMenu
-        v-for="project in projects"
-        :key="project.id"
-      >
-        <ContextMenuTrigger as-child>
-          <div
-            class="group relative flex aspect-[5/7] cursor-pointer flex-col overflow-hidden rounded-xl border border-border/60 bg-card ring-1 ring-border/30 shadow-md transition-all duration-200 hover:shadow-xl hover:scale-[1.02] hover:ring-border/60 active:scale-[0.99]"
-            @click="router.push(`/project/${project.id}`)"
-          >
-            <!-- Top-left rank + icon -->
-            <div class="flex items-center justify-between px-3 pt-3">
-              <span
-                class="font-bold text-lg leading-none text-foreground/80 select-none"
-              >
-                {{ projectRank(project.title) }}
-              </span>
-              <Icon
-                icon="lucide:layers"
-                class="h-3.5 w-3.5 text-muted-foreground/50"
-              />
-            </div>
-
-            <!-- Center: icon + title -->
-            <div
-              class="flex flex-1 flex-col items-center justify-center gap-2 px-3 text-center"
-            >
-              <div
-                class="flex h-12 w-12 items-center justify-center rounded-full bg-muted/60 ring-1 ring-border/30 transition-colors group-hover:bg-primary/10 group-hover:ring-primary/30"
-              >
-                <Icon
-                  icon="lucide:layers"
-                  class="h-6 w-6 text-muted-foreground group-hover:text-primary transition-colors"
-                />
-              </div>
-              <p
-                class="text-sm font-semibold leading-snug tracking-tight text-foreground line-clamp-3"
-              >
-                {{ project.title }}
-              </p>
-            </div>
-
-            <!-- Base: date + prompt -->
-            <div class="flex flex-col gap-1 px-3 pb-3">
-              <p
-                v-if="project.createdAt"
-                class="text-[10px] font-medium text-muted-foreground/70"
-              >
-                {{
-                  new Date(project.createdAt).toLocaleDateString("pt-BR", {
-                    day: "2-digit",
-                    month: "short",
-                  })
-                }}
-              </p>
-              <p
-                class="text-[10px] text-muted-foreground/60 line-clamp-2 leading-relaxed"
-              >
-                {{ project.prompt }}
-              </p>
-            </div>
-          </div>
-        </ContextMenuTrigger>
-        <ContextMenuContent>
-          <ContextMenuItem
-            variant="destructive"
-            @select="handleDelete(project)"
-          >
-            <Icon icon="lucide:trash-2" />
-            Apagar
-          </ContextMenuItem>
-        </ContextMenuContent>
-      </ContextMenu>
+    <p v-if="error" role="alert" class="text-danger">{{ error }}</p>
+    <p v-if="!data" role="status" class="text-muted-foreground">{{ t('loading') }}</p>
+    <div v-else-if="!data.length" class="grid min-h-80 place-content-center justify-items-center gap-4 text-center">
+      <Spade class="size-11 text-primary" aria-hidden="true" />
+      <h2 class="text-xl font-semibold">{{ t('firstProject') }}</h2>
+      <p class="text-sm text-muted-foreground">{{ t('firstProjectDescription') }}</p>
+      <Button as-child><RouterLink to="/project/create">{{ t('start') }}</RouterLink></Button>
     </div>
-
-    <!-- Empty state -->
-    <div
-      v-else
-      class="flex flex-1 flex-col items-center justify-center gap-4 rounded-lg border border-dashed py-16 text-center"
-    >
-      <div
-        class="flex h-12 w-12 items-center justify-center rounded-full bg-muted"
-      >
-        <Icon icon="lucide:layers" class="h-5 w-5 text-muted-foreground" />
-      </div>
-      <div class="space-y-1">
-        <p class="font-medium text-sm">Nenhum projeto ainda</p>
-        <p class="text-muted-foreground text-sm max-w-xs">
-          {{
-            flags.theDeck
-              ? "Crie sua primeira ideia e o D.E.C.K. vai transformá-la em um plano completo."
-              : "Crie sua primeira ideia para começar."
-          }}
-        </p>
-      </div>
-      <Button size="sm" @click="router.push('/project/create')">
-        <Icon icon="lucide:sparkles" class="mr-1.5 h-3.5 w-3.5" />
-        Criar Projeto
-      </Button>
+    <p v-else-if="!filtered?.length" class="text-sm text-muted-foreground">{{ t('noMatches') }}</p>
+    <div v-else class="flex flex-wrap gap-4">
+      <article v-for="{ project, steps, overall } in filtered" :key="project.id" class="relative h-[252px] w-44 rounded-xl border bg-card shadow-sm hover:border-primary">
+        <RouterLink :to="`/project/${project.id}`" class="flex h-full flex-col gap-2 rounded-xl p-3">
+          <span class="grid justify-items-start text-base font-bold leading-none text-primary" aria-hidden="true">
+            {{ project.title.trim().charAt(0).toUpperCase() || '?' }}<Spade class="mt-1 size-3 fill-current" />
+          </span>
+          <span class="line-clamp-3 text-sm font-semibold">{{ project.title }}</span>
+          <span class="line-clamp-2 text-xs text-muted-foreground">{{ project.prompt }}</span>
+          <span class="mt-auto grid grid-cols-6 gap-1" :aria-label="steps.map((step) => t(statuses[step].label)).join(', ')">
+            <span v-for="(step, index) in steps" :key="index" class="h-1 rounded-full" :class="statuses[step].segment" />
+          </span>
+          <span class="flex items-center gap-2">
+            <span class="rounded-full px-2 py-0.5 text-xs" :class="overall === 'FAILURE' ? 'bg-danger-soft text-danger' : 'bg-primary-soft text-primary-soft-foreground'">{{ t(statuses[overall].label) }}</span>
+            <Spade class="ml-auto size-3 rotate-180 fill-current text-primary" aria-hidden="true" />
+          </span>
+          <span class="flex justify-between gap-2 text-xs text-muted-foreground">
+            <span class="truncate" :title="project.model">{{ project.model }}</span>
+            <time v-if="project.createdAt" class="shrink-0" :datetime="new Date(project.createdAt).toISOString()">{{ new Date(project.createdAt).toLocaleDateString(locale) }}</time>
+          </span>
+        </RouterLink>
+        <DropdownMenu>
+          <DropdownMenuTrigger as-child>
+            <Button class="absolute right-2 top-2" size="icon-sm" variant="ghost" :aria-label="t('projectActions')" :title="t('projectActions')"><Ellipsis /></Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem @select="exportFile(project)">{{ t('exportProject') }}</DropdownMenuItem>
+            <DropdownMenuItem @select="remove(project)">{{ t('deleteProject') }}</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </article>
     </div>
-  </div>
+  </section>
 </template>

@@ -13,7 +13,8 @@ import {
   useProviderModelSelect,
   type ProviderValue,
 } from "@/core/composables/useProviderModelSelect";
-import { Icon } from "@iconify/vue";
+import { Cloud, Cpu, KeyRound, LoaderCircle } from "@lucide/vue";
+import { t } from "@/lib/i18n";
 import { computed, onMounted, watch } from "vue";
 
 const provider = defineModel<ProviderValue | undefined | "">("provider", {
@@ -71,22 +72,22 @@ const selectedProvider = computed(() =>
 );
 
 const groups = computed(() => [
-  { label: "Na sua máquina", items: providers.value.filter((p) => p.local) },
-  { label: "Na nuvem", items: providers.value.filter((p) => !p.local) },
+  { label: t("local"), items: providers.value.filter((p) => p.local) },
+  { label: t("cloud"), items: providers.value.filter((p) => !p.local) },
 ]);
 </script>
 
 <template>
   <Field>
-    <FieldLabel>Provedor de IA</FieldLabel>
+    <FieldLabel>{{ t("provider") }}</FieldLabel>
     <Select v-model="provider" :disabled="detecting">
       <SelectTrigger :aria-invalid="!!providerError">
-        <SelectValue placeholder="Selecionar">
+        <SelectValue :placeholder="t('select')">
           <div
             v-if="provider && selectedProvider"
             class="flex items-center gap-2"
           >
-            <Icon :icon="selectedProvider.icon" class="h-4 w-4" aria-hidden="true" />
+            <component :is="selectedProvider.local ? Cpu : Cloud" class="h-4 w-4" aria-hidden="true" />
             <span>{{ selectedProvider.label }}</span>
           </div>
         </SelectValue>
@@ -101,12 +102,12 @@ const groups = computed(() => [
             :disabled="!option.enabled"
           >
             <div class="flex items-center gap-2">
-              <Icon :icon="option.icon" class="h-4 w-4" aria-hidden="true" />
+              <component :is="option.local ? Cpu : Cloud" class="h-4 w-4" aria-hidden="true" />
               <span>{{ option.label }}</span>
               <span
                 v-if="!option.enabled"
                 class="text-muted-foreground text-xs"
-                >{{ option.local ? "não encontrado" : "sem configuração" }}</span
+                >{{ option.local ? t("missingLocal") : t("missingConfig") }}</span
               >
             </div>
           </SelectItem>
@@ -117,20 +118,20 @@ const groups = computed(() => [
       v-if="detecting"
       class="text-muted-foreground flex items-center gap-1.5 text-xs"
     >
-      <Icon icon="lucide:loader" class="h-3 w-3 animate-spin" />
-      Detectando provedores disponíveis...
+      <LoaderCircle class="h-3 w-3 animate-spin" />
+      {{ t("detecting") }}
     </p>
     <FieldError v-if="providerError" :errors="[providerError]" />
   </Field>
 
   <Field>
-    <FieldLabel>Modelo</FieldLabel>
+    <FieldLabel>{{ t("model") }}</FieldLabel>
     <Select
       v-model="model"
       :disabled="loadingModels || availableModels.length === 0"
     >
       <SelectTrigger :aria-invalid="!!modelError">
-        <SelectValue placeholder="Selecionar modelo" />
+        <SelectValue :placeholder="t('selectModel')" />
       </SelectTrigger>
       <SelectContent position="item-aligned">
         <SelectItem v-for="m in availableModels" :key="m.id" :value="m.id">
@@ -139,20 +140,20 @@ const groups = computed(() => [
       </SelectContent>
     </Select>
     <p v-if="loadingModels" class="text-muted-foreground text-xs">
-      Carregando modelos...
+      {{ t("loadingModels") }}
     </p>
     <p
       v-else-if="apiKeyMissing"
       class="text-muted-foreground flex items-center gap-1.5 text-xs"
     >
-      <Icon icon="lucide:key" class="h-3 w-3" />
-      Configure este provedor nas configurações do aplicativo.
+      <KeyRound class="h-3 w-3" />
+      {{ t("configureProvider") }}
     </p>
     <p
       v-else-if="provider && availableModels.length === 0"
       class="text-muted-foreground text-xs"
     >
-      Nenhum modelo encontrado.
+      {{ t("noModels") }}
     </p>
     <FieldError v-if="modelError" :errors="[modelError]" />
   </Field>
