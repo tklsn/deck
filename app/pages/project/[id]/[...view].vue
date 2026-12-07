@@ -175,7 +175,7 @@ async function exportMarkdown() {
         </template>
       </template>
       <template #footer>
-        <div v-if="project" class="flex items-start gap-2.5 border-t px-3 pt-3 pb-1">
+        <div v-if="project" class="mx-2 flex items-start gap-2.5 border-t px-3 pt-3 pb-1">
           <component :is="isProviderId(project.provider) && !isLocal(project.provider) ? Cloud : Cpu" class="mt-0.5 size-4 shrink-0" />
           <div class="min-w-0">
             <p class="truncate text-xs">{{ [isProviderId(project.provider) && providerLabel(project.provider), project.model].filter(Boolean).join(' · ') }}</p>
@@ -215,8 +215,8 @@ async function exportMarkdown() {
           <template v-if="activeDocument && content">
             <DocumentReader :content="content" />
             <nav v-if="previous || next" class="mt-12 flex max-w-[640px] justify-between gap-5" :aria-label="t('documentNavigation')">
-              <Button v-if="previous" as-child variant="outlined" size="lg"><RouterLink :to="`${base}/${previous.key}`">← {{ t(previous.label) }}</RouterLink></Button>
-              <Button v-if="next" as-child size="lg" class="ml-auto"><RouterLink :to="`${base}/${next.key}`">{{ t(next.label) }} →</RouterLink></Button>
+              <Button v-if="previous" as-child variant="outlined" class="h-10 px-6"><RouterLink :to="`${base}/${previous.key}`">← {{ t(previous.label) }}</RouterLink></Button>
+              <Button v-if="next" as-child class="ml-auto h-10 px-6"><RouterLink :to="`${base}/${next.key}`">{{ t(next.label) }} →</RouterLink></Button>
             </nav>
           </template>
           <p v-else-if="activeStatus === 'SUCCESS' && !activeEpic && !(inEpics && epics.length)" class="text-sm text-muted-foreground">{{ t('emptyDocument') }}</p>

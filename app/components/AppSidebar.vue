@@ -22,7 +22,7 @@ function nextTheme() {
 
 <template>
   <!-- Largura 256px, sem margem interna: a barra fica encostada na borda da janela. -->
-  <SideBarBase v-show="open" variant="flat" class="bg-sidebar p-0 [&>div]:gap-0 [&>div]:p-0">
+  <SideBarBase v-show="open" variant="flat" class="deck-fobos-muted bg-sidebar p-0 [&>div]:gap-0 [&>div]:p-0">
     <div class="flex h-full flex-col">
       <header :class="['px-2 pb-0', isDesktopMac ? 'pt-10 [-webkit-app-region:drag] [&_a]:[-webkit-app-region:no-drag]' : 'pt-3']">
         <slot name="brand">
@@ -49,7 +49,7 @@ function nextTheme() {
           </SideBarButton>
         </slot>
       </div>
-      <div class="flex flex-col gap-1 px-0">
+      <div class="flex flex-col gap-1 pb-4">
         <slot name="footer">
           <div class="px-2">
             <SideBarButton as-child :variant="$route.path === '/settings' ? 'active' : 'inactive'" class="h-9 gap-2.5 rounded-lg px-3 text-[13px] [&_svg]:size-4">

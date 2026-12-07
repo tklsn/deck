@@ -110,7 +110,7 @@ onBeforeUnmount(() => {
         <DropdownMenuItem v-for="item in items" :key="item.id" :class="[item.level > 1 && 'pl-6', item.id === active && 'font-bold text-primary']" @select="pick(item.id)">
           <span class="truncate">{{ item.label }}</span>
         </DropdownMenuItem>
-        <DropdownMenuItem class="border-t text-muted-foreground" @select="toTop"><ArrowUp />{{ t('backToTop') }}</DropdownMenuItem>
+        <DropdownMenuItem class="rounded-none border-t text-muted-foreground" @select="toTop"><ArrowUp />{{ t('backToTop') }}</DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   </Teleport>

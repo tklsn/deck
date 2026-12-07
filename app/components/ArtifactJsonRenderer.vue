@@ -8,7 +8,7 @@ import { itemLabel } from "@/lib/toc";
 const props = defineProps<{ content: string }>();
 
 const PRIORITY_CLASS: Record<string, string> = {
-  alta: "border-transparent bg-destructive text-white",
+  alta: "border-transparent bg-destructive text-white dark:bg-destructive/60",
   média: "border-transparent bg-secondary text-secondary-foreground",
   baixa: "border-transparent bg-primary text-primary-foreground",
 };
