@@ -27,7 +27,7 @@ function closeAfterNavigation(event: MouseEvent) {
     <SidebarHeader class="px-2 pt-3 pb-0" :class="isDesktopMac && 'pt-10 [-webkit-app-region:drag] [&_a]:[-webkit-app-region:no-drag]'" @click="closeAfterNavigation">
       <slot name="brand">
         <RouterLink to="/" class="flex items-center gap-2 px-2 pt-1">
-          <span class="grid size-8 place-items-center rounded-lg bg-primary text-primary-foreground"><Layers class="size-4" /></span>
+          <img src="/logo.svg" alt="" class="size-8" />
           <span class="grid leading-tight">
             <span class="text-sm font-bold">D.E.C.K</span>
             <span class="text-[11px] text-muted-foreground">{{ t('poweredBy') }}</span>
