@@ -21,7 +21,7 @@
     "@lucide/vue": "^1.46.0",
     "@tailwindcss/typography": "^0.5.20",
     "@tailwindcss/vite": "^4.3.3",
-    "@tklsn/generation-core": "^0.1.0",
+    "@tklsn/generation-core": "^0.1.4",
     "@vee-validate/zod": "^4.15.1",
     "@vueuse/core": "^14.4.0",
     "class-variance-authority": "^0.7.1",

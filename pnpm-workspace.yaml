@@ -2,4 +2,4 @@ allowBuilds:
   electron-winstaller: true
   vue-demi: true
 minimumReleaseAgeExclude:
-  - '@tklsn/generation-core@0.1.0'
+  - '@tklsn/*' # pacotes internos: não esperar a idade mínima de release

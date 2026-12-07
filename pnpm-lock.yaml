@@ -18,8 +18,8 @@ importers:
         specifier: ^4.3.3
         version: 4.3.3(vite@8.3.0(@types/node@25.9.6)(jiti@2.7.0))
       '@tklsn/generation-core':
-        specifier: ^0.1.0
-        version: 0.1.0(undici@7.29.1)
+        specifier: ^0.1.4
+        version: 0.1.4(undici@7.29.1)
       '@vee-validate/zod':
         specifier: ^4.15.1
         version: 4.15.1(vue@3.5.42(typescript@6.0.3))(zod@4.6.5)
@@ -586,8 +586,8 @@ packages:
     peerDependencies:
       vue: ^2.7.0 || ^3.0.0
 
-  '@tklsn/generation-core@0.1.0':
-    resolution: {integrity: sha512-ojrfwRYvfHX8IckenjePy/PhW/44z8CF8vJihkJvo9AVNJVqEthHAvCfcq7CnJi6khzH9keExkrI8JtO9X+3CQ==, tarball: https://npm.pkg.github.com/download/@tklsn/generation-core/0.1.0/55a3334f02168b5486bf383e7c4db62bb622513b}
+  '@tklsn/generation-core@0.1.4':
+    resolution: {integrity: sha512-2WczXxUQ1F3t/CZAq1w66R5XkipIxI+/jKbhZy6eQzH7LweUIKPdQhd8C6GUOBHG6BKp7Gt62Mj7E8YLmKpSOw==, tarball: https://npm.pkg.github.com/download/@tklsn/generation-core/0.1.4/21f1f2709909f694982ecec423512b2c2ec725a5}
     engines: {node: '>=20'}
 
   '@types/cacheable-request@6.0.3':
@@ -2979,7 +2979,7 @@ snapshots:
       '@tanstack/virtual-core': 3.17.11
       vue: 3.5.42(typescript@6.0.3)
 
-  '@tklsn/generation-core@0.1.0(undici@7.29.1)':
+  '@tklsn/generation-core@0.1.4(undici@7.29.1)':
     dependencies:
       openai: 7.64.0(undici@7.29.1)(zod@4.6.7)
       zod: 4.6.7
