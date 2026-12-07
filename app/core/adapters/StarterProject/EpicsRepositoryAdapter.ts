@@ -120,9 +120,8 @@ export class EpicsRepositoryAdapter implements EpicsRepositoryPort<
     keyOnEpic: string,
     status: AIStatus,
   ): Promise<StarterProjectEpicStatus> {
-    epic.epicStatus[keyOnEpic] = status;
-
-    return await this.__updateStatus(epic.epicStatus!, keyOnEpic, status);
+    if (!epic.epicStatus) throw new Error("Missing epicStatus");
+    return this.__updateStatus(epic.epicStatus, keyOnEpic, status);
   }
 
   async getStatus(id: string): Promise<StarterProjectEpicStatus> {

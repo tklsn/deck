@@ -25,7 +25,9 @@ async function _encrypt(plaintext: string): Promise<string> {
 }
 
 async function _decrypt(ciphertext: string): Promise<string> {
-  if (typeof window !== "undefined" && window.electronAPI) {
+  // "djE" é o "v1…" do safeStorage em base64. Sem ele a chave foi salva em texto puro
+  // (o preload não carregava) e é usada como está até ser salva de novo.
+  if (typeof window !== "undefined" && window.electronAPI && ciphertext.startsWith("djE")) {
     return window.electronAPI.decryptString(ciphertext);
   }
   return ciphertext;
@@ -114,4 +116,16 @@ export function loadBaseUrls(urls: Record<string, string | null>): void {
   for (const [provider, url] of Object.entries(urls)) {
     if (url) _baseUrlMemory[provider] = url;
   }
+}
+
+const MODEL_PREFIX = "provider_settings:defaultModel:";
+
+export function getDefaultModel(provider: string): string {
+  return _hasLocalStorage() ? localStorage.getItem(MODEL_PREFIX + provider) ?? "" : "";
+}
+
+export function setDefaultModel(provider: string, model: string): void {
+  const value = model.trim();
+  if (value) localStorage.setItem(MODEL_PREFIX + provider, value);
+  else localStorage.removeItem(MODEL_PREFIX + provider);
 }

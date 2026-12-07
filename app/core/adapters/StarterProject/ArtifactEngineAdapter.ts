@@ -3,7 +3,7 @@ import type { StarterProject } from "../../domain/StarterProject/StarterProject"
 import type { ArtifactEnginePort } from "../../ports/UtilsAndLLMs/ArtifactEnginePort";
 
 export class StarterProjectArtifactEngineAdapter implements ArtifactEnginePort<StarterProject> {
-  private _artifactsResources: ArtifactResource[] = [
+  private _artifactsResources: (ArtifactResource & { statusKey: keyof StarterProject })[] = [
     {
       title: "Contexto Aprimorado",
       description:

@@ -1,7 +1,7 @@
 import { MockProvider, createState, exampleFromSchema, type MockCall } from "@tklsn/generation-core";
 import { beforeEach, describe, expect, it } from "vitest";
 import { starterProjectDB as db } from "../database/StarterProjectDB";
-import { exportProjectJson, generateProject, importProjectJson, loadState, saveState } from "./generation";
+import { exportProjectJson, generateProject, importProjectJson, loadState, resetProjectGeneration, saveState } from "./generation";
 
 const valid = (call: MockCall, extra: object = {}) =>
   JSON.stringify({ ...(exampleFromSchema(call.tool!.parameters) as object), ...extra });
@@ -99,16 +99,16 @@ describe("generateProject (pacote + Dexie)", () => {
     expect(fixed?.errors).toEqual({});
   });
 
-  it("'Regenerar tudo' (status PENDING) troca os épicos em vez de duplicar", async () => {
+  it("'Regenerar tudo' limpa documentos, épicos e histórias antes de gerar", async () => {
     const id = await newProject();
     await generateProject(id, new MockProvider(twoEpics));
     const oldIds = (await epicsOf(id)).map((e) => e.id);
 
-    // o que service.reprocessAll faz antes de chamar a geração
-    await db.starterProjectStatuses.where("projectId").equals(id).modify({
-      expandedPrompt: "PENDING", requirementDocument: "PENDING", projectPlan: "PENDING",
-      projectScope: "PENDING", projectArchitecture: "PENDING", epics: "PENDING",
-    });
+    await resetProjectGeneration(id);
+    expect(await db.starterProjects.get(id)).not.toHaveProperty("expandedPrompt");
+    expect(await statusOf(id)).toMatchObject({ expandedPrompt: "PENDING", epics: "PENDING" });
+    expect(await db.starterProjectEpicStatuses.count()).toBe(0);
+    expect(await db.starterProjectUserStories.count()).toBe(0);
     await generateProject(id, new MockProvider(twoEpics));
 
     const epics = await epicsOf(id);

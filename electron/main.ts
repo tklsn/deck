@@ -44,11 +44,17 @@ function initAutoUpdater() {
 
 function createMainWindow() {
   mainWindow = new BrowserWindow({
-    width: 1200,
+    // macOS mantém os botões nativos sobre a lateral; nos demais, o app desenha os seus.
+    ...(process.platform === "darwin"
+      ? { titleBarStyle: "hiddenInset" as const, trafficLightPosition: { x: 15, y: 20 } }
+      : { titleBarStyle: "hidden" as const }),
+    width: 1280,
     height: 800,
+    minWidth: 1100,
+    minHeight: 700,
     icon: path.join(__dirname, "../build/icon.png"),
     webPreferences: {
-      preload: path.join(__dirname, "preload.js"),
+      preload: path.join(__dirname, "preload.cjs"),
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
@@ -75,6 +81,9 @@ function createMainWindow() {
     void mainWindow.loadURL("app://deck/");
   }
 
+  mainWindow.on("maximize", () => mainWindow?.webContents.send("window:maximized", true));
+  mainWindow.on("unmaximize", () => mainWindow?.webContents.send("window:maximized", false));
+
   mainWindow.on("closed", () => {
     mainWindow = null;
   });
@@ -91,9 +100,22 @@ ipcMain.handle("safe-storage:decrypt", (_event, ciphertext: string): string => {
   return safeStorage.decryptString(Buffer.from(ciphertext, "base64"));
 });
 
+ipcMain.on("window:minimize", () => mainWindow?.minimize());
+ipcMain.on("window:toggle-maximize", () => {
+  if (mainWindow?.isMaximized()) mainWindow.unmaximize();
+  else mainWindow?.maximize();
+});
+ipcMain.on("window:close", () => mainWindow?.close());
+ipcMain.handle("window:is-maximized", () => mainWindow?.isMaximized() ?? false);
+
 app.whenReady().then(() => {
   registerAppProtocol();
-  Menu.setApplicationMenu(null);
+  // Sem menu, o macOS perde Cmd+C, Cmd+V e Cmd+Q.
+  Menu.setApplicationMenu(
+    process.platform === "darwin"
+      ? Menu.buildFromTemplate([{ role: "appMenu" }, { role: "editMenu" }, { role: "windowMenu" }])
+      : null,
+  );
   createMainWindow();
   initAutoUpdater();
 

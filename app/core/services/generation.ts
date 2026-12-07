@@ -52,6 +52,7 @@ export async function loadState(projectId: string): Promise<PipelineState> {
   for (const key of STATUS_KEYS) {
     if (status?.[key]) state.status[key] = status[key];
   }
+  for (const [key, reason] of Object.entries(status?.errors ?? {})) state.errors[key] = reason.title;
 
   for (const epic of epics) {
     const epicStatus = await db.starterProjectEpicStatuses.where("epicId").equals(epic.id).first();
@@ -87,6 +88,7 @@ export async function saveState(
   state: PipelineState,
   userId = "local",
   reasons: Record<string, GenerationErrorInfo> = {},
+  requireExisting = false,
 ): Promise<void> {
   const tables = [
     db.starterProjects,
@@ -98,6 +100,7 @@ export async function saveState(
   await db.transaction("rw", tables, async () => {
     const now = new Date();
     const existing = await db.starterProjects.get(state.id);
+    if (requireExisting && !existing) return;
 
     const docs: Partial<Record<DocumentKind, string>> = {};
     for (const kind of DOCUMENT_KINDS) {
@@ -226,15 +229,30 @@ export async function generateProject(projectId: string, provider?: Provider): P
   };
 
   // Motivo da última tentativa que falhou, por chave de `state.errors`.
-  const reasons: Record<string, GenerationErrorInfo> = {};
+  const storedStatus = await db.starterProjectStatuses.where("projectId").equals(projectId).first();
+  const reasons: Record<string, GenerationErrorInfo> = { ...storedStatus?.errors };
   const save = (s: PipelineState) => {
     const snapshot = structuredClone(s);
     const snapshotReasons = { ...reasons };
-    enqueue(() => saveState(snapshot, undefined, snapshotReasons));
+    enqueue(() => saveState(snapshot, undefined, snapshotReasons, true));
   };
 
+  let client: Provider;
+  try {
+    client = provider ?? providerFor(state);
+  } catch (error) {
+    const key = STATUS_KEYS.find((kind) => state.status[kind] !== "SUCCESS");
+    if (!key) throw error;
+    const reason = describeGenerationError(error);
+    reasons[key] = reason;
+    state.errors[key] = reason.title;
+    state.status[key] = "FAILURE";
+    save(state);
+    await chain;
+    return state;
+  }
   const opts: PipelineOptions = {
-    provider: provider ?? providerFor(state),
+    provider: client,
     model: state.model ?? DEFAULT_MODEL,
     onChange: save,
     onError: ({ key, error }) => {
@@ -256,6 +274,16 @@ export async function generateProject(projectId: string, provider?: Provider): P
     await chain;
   }
   return state;
+}
+
+/** Limpa os artefatos e suas dependências dentro da transação da troca de modelo. */
+export async function resetProjectGeneration(id: string): Promise<void> {
+  const state = await loadState(id);
+  state.documents = {};
+  state.epics = [];
+  state.errors = {};
+  for (const key of STATUS_KEYS) state.status[key] = "PENDING";
+  await saveState(state, undefined, {}, true);
 }
 
 /** JSON versionado do projeto (formato do @tklsn/generation-core). */

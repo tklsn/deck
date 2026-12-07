@@ -1,147 +1,67 @@
 <script setup lang="ts">
-import logoSvg from "@/assets/logo.svg";
-import { flags } from "@/lib/featureFlags";
-import { Icon } from "@iconify/vue";
+import { KeyRound, Layers, Monitor, Moon, Plus, Sun } from "@lucide/vue";
 import { useColorMode } from "@vueuse/core";
-import { useRoute } from "vue-router";
-import { version as appVersion } from "../../package.json";
-import { Button } from "./ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "./ui/dropdown-menu";
-import {
-  Sidebar,
-  SidebarContent,
-  SidebarGroup,
-  SidebarGroupContent,
-  SidebarGroupLabel,
-  SidebarHeader,
-  SidebarMenu,
-  SidebarMenuButton,
-  type SidebarProps,
-} from "./ui/sidebar";
-import SidebarFooter from "./ui/sidebar/SidebarFooter.vue";
+import { computed } from "vue";
+import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenuButton } from "@/components/ui/sidebar";
+import { useSidebar } from "@/components/ui/sidebar/utils";
+import { t } from "@/lib/i18n";
+import { isDesktopMac } from "@/lib/window";
 
-const props = defineProps<SidebarProps>();
-const mode = useColorMode();
-const route = useRoute();
+defineProps<{ count?: number }>();
+const mode = useColorMode({ emitAuto: true });
+const { setOpenMobile } = useSidebar();
+const themes = ["auto", "light", "dark"] as const;
+const themeIcon = computed(() => ({ light: Sun, dark: Moon, auto: Monitor })[mode.value as (typeof themes)[number]] ?? Monitor);
+const themeName = computed(() => t(mode.value === "light" ? "light" : mode.value === "dark" ? "dark" : "system"));
+
+function nextTheme() {
+  mode.value = themes[(themes.indexOf(mode.value as (typeof themes)[number]) + 1) % themes.length]!;
+}
+function closeAfterNavigation(event: MouseEvent) {
+  if (event.target instanceof Element && event.target.closest("a")) setOpenMobile(false);
+}
 </script>
 
 <template>
-  <Sidebar v-bind="props">
-    <!-- ── Header ─────────────────────────────────────────────────────── -->
-    <SidebarHeader class="border-b border-sidebar-border">
-      <!-- D.E.C.K. branding -->
-      <div
-        v-if="flags.theDeck"
-        class="flex items-center justify-between px-1 py-1.5"
-      >
-        <div class="flex items-center gap-2.5">
-          <img
-            :src="logoSvg"
-            class="h-12 w-12 shrink-0 select-none"
-            alt="D.E.C.K."
-          />
-          <div class="flex flex-col leading-none">
-            <span class="text-sm font-semibold tracking-tight">D.E.C.K.</span>
-            <span class="text-[10px] font-medium text-muted-foreground">
-              powered by SofIA - ALPHA
-            </span>
-          </div>
-        </div>
-
-        <DropdownMenu>
-          <DropdownMenuTrigger as-child>
-            <Button variant="ghost" size="icon" class="h-7 w-7 shrink-0">
-              <Icon
-                icon="radix-icons:moon"
-                class="h-3.5 w-3.5 rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0"
-              />
-              <Icon
-                icon="radix-icons:sun"
-                class="absolute h-3.5 w-3.5 rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100"
-              />
-              <span class="sr-only">Tema</span>
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem @click="mode = 'light'">Claro</DropdownMenuItem>
-            <DropdownMenuItem @click="mode = 'dark'">Escuro</DropdownMenuItem>
-            <DropdownMenuItem @click="mode = 'auto'">Sistema</DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
-
-      <!-- SofIA branding -->
-      <div v-else class="flex items-center justify-between py-1">
-        <h1 class="text-sm font-semibold">
-          SofIA
-          <span class="font-normal text-muted-foreground text-xs"
-            >Desktop · Alpha</span
-          >
-        </h1>
-        <DropdownMenu>
-          <DropdownMenuTrigger as-child>
-            <Button variant="outline" size="icon" class="h-7 w-7">
-              <Icon
-                icon="radix-icons:moon"
-                class="h-3.5 w-3.5 rotate-0 scale-100 transition-all dark:-rotate-90 dark:scale-0"
-              />
-              <Icon
-                icon="radix-icons:sun"
-                class="absolute h-3.5 w-3.5 rotate-90 scale-0 transition-all dark:rotate-0 dark:scale-100"
-              />
-              <span class="sr-only">Toggle theme</span>
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem @click="mode = 'light'">Light</DropdownMenuItem>
-            <DropdownMenuItem @click="mode = 'dark'">Dark</DropdownMenuItem>
-            <DropdownMenuItem @click="mode = 'auto'">System</DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
+  <Sidebar variant="inset" class="p-0">
+    <SidebarHeader class="px-2 pt-3 pb-0" :class="isDesktopMac && 'pt-10 [-webkit-app-region:drag] [&_a]:[-webkit-app-region:no-drag]'" @click="closeAfterNavigation">
+      <slot name="brand">
+        <RouterLink to="/" class="flex items-center gap-2 px-2 pt-1">
+          <img src="/logo.svg" alt="" class="size-8" />
+          <span class="grid leading-tight">
+            <span class="text-sm font-bold">D.E.C.K</span>
+            <span class="text-[11px] text-muted-foreground">{{ t('poweredBy') }}</span>
+          </span>
+        </RouterLink>
+      </slot>
     </SidebarHeader>
-
-    <!-- ── Nav ───────────────────────────────────────────────────────── -->
-    <SidebarContent>
-      <SidebarGroup>
-        <SidebarGroupLabel>Desenvolvimento</SidebarGroupLabel>
-        <SidebarGroupContent>
-          <SidebarMenu>
-            <RouterLink to="/">
-              <SidebarMenuButton :is-active="route.path === '/'">
-                <Icon icon="lucide:layout-grid" />
-                Meus Projetos
-              </SidebarMenuButton>
-            </RouterLink>
-            <RouterLink to="/project/create">
-              <SidebarMenuButton :is-active="route.path === '/project/create'">
-                <Icon icon="lucide:sparkles" />
-                Nova Ideia
-              </SidebarMenuButton>
-            </RouterLink>
-            <RouterLink to="/settings">
-              <SidebarMenuButton :is-active="route.path === '/settings'">
-                <Icon icon="lucide:settings" />
-                Configurações
-              </SidebarMenuButton>
-            </RouterLink>
-          </SidebarMenu>
-        </SidebarGroupContent>
-      </SidebarGroup>
+    <SidebarContent class="gap-1 pt-8 px-2" @click="closeAfterNavigation">
+      <slot>
+        <SidebarMenuButton as-child :is-active="$route.path === '/'" class="h-9 gap-2.5 rounded-lg px-3 text-[13px]">
+          <RouterLink to="/">
+            <Layers /><span class="flex-1">{{ t('projects') }}</span><span class="text-xs text-muted-foreground">{{ count }}</span>
+          </RouterLink>
+        </SidebarMenuButton>
+        <SidebarMenuButton as-child :is-active="$route.path === '/project/create'" class="h-9 gap-2.5 rounded-lg px-3 text-[13px]">
+          <RouterLink to="/project/create" aria-keyshortcuts="Control+N">
+            <Plus /><span class="flex-1">{{ t('newIdea') }}</span><span class="text-[11px] text-muted-foreground">Ctrl N</span>
+          </RouterLink>
+        </SidebarMenuButton>
+      </slot>
     </SidebarContent>
-
-    <!-- ── Footer ────────────────────────────────────────────────────── -->
-    <SidebarFooter>
-      <div v-if="flags.theDeck" class="px-3 py-2">
-        <p class="text-[10px] text-muted-foreground/60">
-          D.E.C.K. · v{{ appVersion }}
-        </p>
+    <SidebarFooter class="gap-1 px-0">
+      <slot name="footer">
+      <div class="px-2">
+          <SidebarMenuButton as-child :is-active="$route.path === '/settings'" class="h-9 gap-2.5 rounded-lg px-3 text-[13px]">
+          <RouterLink to="/settings" @click="setOpenMobile(false)">
+            <KeyRound /><span>{{ t('providers') }}</span>
+          </RouterLink>
+        </SidebarMenuButton>
+        <SidebarMenuButton class="h-9 gap-2.5 rounded-lg px-3 text-[13px]" :title="`${t('theme')}: ${themeName}`" :aria-label="`${t('theme')}: ${themeName}`" @click="nextTheme">
+          <component :is="themeIcon" /><span>{{ t('theme') }}</span>
+        </SidebarMenuButton>
       </div>
+      </slot>
     </SidebarFooter>
   </Sidebar>
 </template>

@@ -8,7 +8,11 @@ export function cn(...inputs: ClassValue[]) {
 
 /** Baixa um objeto como arquivo .json (no Electron abre o diálogo de salvar). */
 export function downloadJson(data: unknown, filename: string) {
-  const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" })
+  downloadText(JSON.stringify(data, null, 2), filename, "application/json")
+}
+
+export function downloadText(content: string, filename: string, type: string) {
+  const blob = new Blob([content], { type })
   const url = URL.createObjectURL(blob)
   const a = document.createElement("a")
   a.href = url

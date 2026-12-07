@@ -66,32 +66,34 @@ export class ProjectRepositoryAdapter implements ProjectRepositoryPort<
   }
 
   async delete(id: string): Promise<void> {
-    const epics = await this.db.starterProjectEpics
-      .where("projectId")
-      .equals(id)
-      .toArray();
+    await this.db.transaction("rw", this.db.tables, async () => {
+      const epics = await this.db.starterProjectEpics
+        .where("projectId")
+        .equals(id)
+        .toArray();
 
-    for (const epic of epics) {
-      await this.db.starterProjectEpicStatuses
-        .where("epicId")
-        .equals(epic.id)
-        .delete();
-      await this.db.starterProjectUserStories
-        .where("epicId")
-        .equals(epic.id)
-        .delete();
-    }
-    await this.db.starterProjectEpics.where("projectId").equals(id).delete();
+      for (const epic of epics) {
+        await this.db.starterProjectEpicStatuses
+          .where("epicId")
+          .equals(epic.id)
+          .delete();
+        await this.db.starterProjectUserStories
+          .where("epicId")
+          .equals(epic.id)
+          .delete();
+      }
+      await this.db.starterProjectEpics.where("projectId").equals(id).delete();
 
-    const status = await this.db.starterProjectStatuses
-      .where("projectId")
-      .equals(id)
-      .first();
-    if (status?.id) {
-      await this.db.starterProjectStatuses.delete(status.id);
-    }
+      const status = await this.db.starterProjectStatuses
+        .where("projectId")
+        .equals(id)
+        .first();
+      if (status?.id) {
+        await this.db.starterProjectStatuses.delete(status.id);
+      }
 
-    await this.db.starterProjects.delete(id);
+      await this.db.starterProjects.delete(id);
+    });
   }
 
   async list(): Promise<StarterProject[]> {
@@ -126,13 +128,8 @@ export class ProjectRepositoryAdapter implements ProjectRepositoryPort<
     keyOnProject: string,
     status: AIStatus,
   ): Promise<StarterProjectStatus> {
-    project.projectStatus[keyOnProject] = status;
-
-    return await this.__updateStatus(
-      project.projectStatus!,
-      keyOnProject,
-      status,
-    );
+    if (!project.projectStatus) throw new Error("Missing projectStatus");
+    return this.__updateStatus(project.projectStatus, keyOnProject, status);
   }
 
   async getStatus(id: string): Promise<StarterProjectStatus> {

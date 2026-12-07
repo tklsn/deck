@@ -3,9 +3,9 @@ import { EpicsRepositoryAdapter } from "../adapters/StarterProject/EpicsReposito
 import { ProjectRepositoryAdapter } from "../adapters/StarterProject/RepositoryAdapter";
 import { UserStoriesRepositoryAdapter } from "../adapters/StarterProject/UserStoriesRepositoryAdapter";
 import { starterProjectDB } from "../database/StarterProjectDB";
-import { isProviderId } from "../adapters/LLMsManagement/providers";
-import { collectApiKeys, collectBaseUrls } from "./provider_settings";
-import { generateProject } from "./generation";
+import { isProviderId, type ProviderId } from "../adapters/LLMsManagement/providers";
+import { runningProjects, startProjectGeneration, stopProjectGeneration } from "../composables/useProjectGeneration";
+import { resetProjectGeneration } from "./generation";
 import type { ArtifactResource } from "../domain/ArtifactResource";
 import type { StarterProject } from "../domain/StarterProject/StarterProject";
 import type { StarterProjectEpic } from "../domain/StarterProject/StarterProjectEpic";
@@ -66,7 +66,7 @@ export class StarterProjectService {
       provider,
       model,
     });
-    generateProject(project.id!).catch(console.error);
+    startProjectGeneration(project.id!);
     return project;
   }
 
@@ -90,51 +90,18 @@ export class StarterProjectService {
   }
 
   async deleteProject(id: string): Promise<void> {
+    await stopProjectGeneration(id);
     await this.deleteProjectByIdUseCase.execute({ id });
   }
 
-  // ─── public runner methods (called from Web Worker) ───────────────────────
-
-  // A geração vem do @tklsn/generation-core (ver ./generation.ts). Cada "runner"
-  // continua o pipeline e tenta de novo tudo o que não está em SUCCESS, que é o que
-  // os botões "Tentar novamente" / "Reprocessar" pedem (eles só aparecem em falhas).
-  async runProject(id: string): Promise<void> {
-    await generateProject(id);
-  }
-
-  async runReprocessBDD(id: string, _epicId: string): Promise<void> {
-    await generateProject(id);
-  }
-
-  async runReprocessUserStories(id: string, _epicId: string): Promise<void> {
-    await generateProject(id);
-  }
-
-  async runReprocessEpicAll(id: string, _epicId: string): Promise<void> {
-    await generateProject(id);
-  }
-
-  async runReprocessAllEpicsArtifacts(id: string): Promise<void> {
-    await generateProject(id);
-  }
-
-  handleProject(id: string): void {
-    this._spawnWorker({ type: "handle", projectId: id });
-  }
-
-  async reprocessAll(id: string): Promise<void> {
-    await starterProjectDB.starterProjectStatuses
-      .where("projectId")
-      .equals(id)
-      .modify({
-        expandedPrompt: "PENDING",
-        requirementDocument: "PENDING",
-        projectPlan: "PENDING",
-        projectScope: "PENDING",
-        projectArchitecture: "PENDING",
-        epics: "PENDING",
-      });
-    this.handleProject(id);
+  async changeModel(id: string, provider: ProviderId, model: string, regenerate: boolean, resume = true): Promise<void> {
+    if (runningProjects.value.has(id)) throw new Error("Generation in progress");
+    await starterProjectDB.transaction("rw", starterProjectDB.tables, async () => {
+      const updated = await starterProjectDB.starterProjects.update(id, { provider, model, updatedAt: new Date() });
+      if (!updated) throw new Error("Project not found");
+      if (regenerate) await resetProjectGeneration(id);
+    });
+    if (resume) startProjectGeneration(id);
   }
 
   async getProjectStatus(id: string): Promise<StarterProjectStatus> {
@@ -167,39 +134,6 @@ export class StarterProjectService {
     usId: string,
   ): Promise<StarterProjectUserStory> {
     return this.getUSByIdUseCase.execute({ usId });
-  }
-
-  reprocessEpicBDD(id: string, epicId: string): void {
-    this._spawnWorker({ type: "reprocess-bdd", projectId: id, epicId });
-  }
-
-  reprocessEpicUserStories(id: string, epicId: string): void {
-    this._spawnWorker({ type: "reprocess-stories", projectId: id, epicId });
-  }
-
-  reprocessEpicAll(id: string, epicId: string): void {
-    this._spawnWorker({ type: "reprocess-epic-all", projectId: id, epicId });
-  }
-
-  reprocessAllEpicsArtifacts(id: string): void {
-    this._spawnWorker({ type: "reprocess-all-epics-artifacts", projectId: id });
-  }
-
-  // ─── private helpers ──────────────────────────────────────────────────────
-
-  private _spawnWorker(message: Record<string, unknown>): void {
-    const apiKeys = collectApiKeys();
-    const baseUrls = collectBaseUrls();
-    const worker = new Worker(
-      new URL("@/workers/project-processor.worker.ts", import.meta.url),
-      { type: "module" },
-    );
-    worker.postMessage({ ...message, apiKeys, baseUrls });
-    worker.onmessage = () => worker.terminate();
-    worker.onerror = (e) => {
-      console.error(e);
-      worker.terminate();
-    };
   }
 
   private async _requireProject(id: string): Promise<StarterProject> {

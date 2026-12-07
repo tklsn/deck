@@ -20,6 +20,7 @@ describe("describeGenerationError", () => {
     ["proibido", http(403), "O provedor recusou a chave de API."],
     ["modelo", http(404), "O provedor não encontrou o modelo."],
     ["limite", http(429), "O provedor limitou as requisições ou o saldo acabou."],
+    ["tempo esgotado", new DOMException("signal timed out", "TimeoutError"), "O modelo demorou demais para responder."],
     ["saída estruturada", http(400, "400 response_format json_schema is not supported"), "O modelo não aceita saída estruturada."],
     ["instável", http(503), "O provedor está com instabilidade."],
     ["sem conexão", new Error("Connection error."), "Não foi possível conectar ao provedor."],
