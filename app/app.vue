@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useEventListener } from "@vueuse/core";
 import { useRouter } from "vue-router";
+import SplashScreen from "@/components/SplashScreen.vue";
 import { appName } from "@/lib/featureFlags";
 
 import { locale } from "@/lib/i18n";
@@ -20,4 +21,5 @@ useHead({ title: appName, htmlAttrs: { lang: locale } });
   <NuxtLayout>
     <NuxtPage />
   </NuxtLayout>
+  <SplashScreen />
 </template>
