@@ -22,8 +22,8 @@ Depois do PR #23, a geração passou a ser feita pelo `@tklsn/generation-core`, 
 
 ## Verificação
 - `pnpm test`: 30 de 30 testes passaram.
-  - Saíram os 19 testes de equivalência e entraram 11 de snapshot.
-  - 38 − 19 + 11 = 30.
+  - Saíram os 18 testes de equivalência e entraram 10 de snapshot (11 snapshots).
+  - 38 − 18 + 10 = 30.
 - `vue-tsc --noEmit --ignoreDeprecations 6.0`: os erros caíram de 33 para 8. Os 25 que saíram estavam no código removido. Os 8 que ficaram já existiam: `ArtifactJsonRenderer.vue`, os adapters de repositório de `StarterProject` e `[artifact].vue`.
 - `tsc -p tsconfig.electron.json`: 0 erros.
 - `vite build` passou.
