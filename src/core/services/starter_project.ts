@@ -3,7 +3,8 @@ import { EpicsRepositoryAdapter } from "../adapters/StarterProject/EpicsReposito
 import { ProjectRepositoryAdapter } from "../adapters/StarterProject/RepositoryAdapter";
 import { UserStoriesRepositoryAdapter } from "../adapters/StarterProject/UserStoriesRepositoryAdapter";
 import { starterProjectDB } from "../database/StarterProjectDB";
-import { getApiKey } from "./provider_settings";
+import { isProviderId } from "../adapters/LLMsManagement/providers";
+import { collectApiKeys, collectBaseUrls } from "./provider_settings";
 import { generateProject } from "./generation";
 import type { ArtifactResource } from "../domain/ArtifactResource";
 import type { StarterProject } from "../domain/StarterProject/StarterProject";
@@ -18,8 +19,6 @@ import { GetProjectEpicById } from "../usecases/_Project/GetProjectEpicById";
 import { GetUSByEpicId } from "../usecases/_Project/GetUSByEpicId";
 import { GetUSById } from "../usecases/_Project/GetUSById";
 import { UpdateProjectById } from "../usecases/_Project/UpdateProjectById";
-
-type ProviderValue = "ollama" | "lmstudio" | "openai" | "anthropic" | "openrouter";
 
 export class StarterProjectService {
   private projectRepository: ProjectRepositoryAdapter;
@@ -60,7 +59,7 @@ export class StarterProjectService {
       model?: string;
     },
   ): Promise<StarterProject> {
-    const provider = (params.provider ?? "ollama") as ProviderValue;
+    const provider = isProviderId(params.provider) ? params.provider : "ollama";
     const model = params.model;
     const project = await this.createProjectUseCase.execute({
       ...params,
@@ -189,16 +188,13 @@ export class StarterProjectService {
   // ─── private helpers ──────────────────────────────────────────────────────
 
   private _spawnWorker(message: Record<string, unknown>): void {
-    const apiKeys: Record<string, string | null> = {
-      openai: getApiKey("openai"),
-      anthropic: getApiKey("anthropic"),
-      openrouter: getApiKey("openrouter"),
-    };
+    const apiKeys = collectApiKeys();
+    const baseUrls = collectBaseUrls();
     const worker = new Worker(
       new URL("@/workers/project-processor.worker.ts", import.meta.url),
       { type: "module" },
     );
-    worker.postMessage({ ...message, apiKeys });
+    worker.postMessage({ ...message, apiKeys, baseUrls });
     worker.onmessage = () => worker.terminate();
     worker.onerror = (e) => {
       console.error(e);

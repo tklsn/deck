@@ -3,7 +3,9 @@ import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
+  SelectLabel,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
@@ -67,6 +69,11 @@ defineExpose({ detect, loadModels });
 const selectedProvider = computed(() =>
   providers.value.find((p) => p.value === provider.value),
 );
+
+const groups = computed(() => [
+  { label: "Na sua máquina", items: providers.value.filter((p) => p.local) },
+  { label: "Na nuvem", items: providers.value.filter((p) => !p.local) },
+]);
 </script>
 
 <template>
@@ -79,32 +86,31 @@ const selectedProvider = computed(() =>
             v-if="provider && selectedProvider"
             class="flex items-center gap-2"
           >
-            <img
-              :src="selectedProvider.icon"
-              alt=""
-              class="h-4 w-4 rounded-sm"
-            />
+            <Icon :icon="selectedProvider.icon" class="h-4 w-4" aria-hidden="true" />
             <span>{{ selectedProvider.label }}</span>
           </div>
         </SelectValue>
       </SelectTrigger>
       <SelectContent position="item-aligned">
-        <SelectItem
-          v-for="option in providers"
-          :key="option.value"
-          :value="option.value"
-          :disabled="!option.enabled"
-        >
-          <div class="flex items-center gap-2">
-            <img :src="option.icon" alt="" class="h-4 w-4 rounded-sm" />
-            <span>{{ option.label }}</span>
-            <span
-              v-if="!option.enabled"
-              class="text-muted-foreground text-xs"
-              >indisponível</span
-            >
-          </div>
-        </SelectItem>
+        <SelectGroup v-for="group in groups" :key="group.label">
+          <SelectLabel>{{ group.label }}</SelectLabel>
+          <SelectItem
+            v-for="option in group.items"
+            :key="option.value"
+            :value="option.value"
+            :disabled="!option.enabled"
+          >
+            <div class="flex items-center gap-2">
+              <Icon :icon="option.icon" class="h-4 w-4" aria-hidden="true" />
+              <span>{{ option.label }}</span>
+              <span
+                v-if="!option.enabled"
+                class="text-muted-foreground text-xs"
+                >{{ option.local ? "não encontrado" : "sem configuração" }}</span
+              >
+            </div>
+          </SelectItem>
+        </SelectGroup>
       </SelectContent>
     </Select>
     <p
@@ -140,7 +146,7 @@ const selectedProvider = computed(() =>
       class="text-muted-foreground flex items-center gap-1.5 text-xs"
     >
       <Icon icon="lucide:key" class="h-3 w-3" />
-      Configure a API key deste provedor nas configurações do aplicativo.
+      Configure este provedor nas configurações do aplicativo.
     </p>
     <p
       v-else-if="provider && availableModels.length === 0"

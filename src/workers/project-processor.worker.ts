@@ -2,13 +2,14 @@
 // They are sourced from the OS-encrypted storage (safeStorage) and decrypted in
 // memory only for the duration of this worker's lifetime. They are never written
 // to disk from within this worker.
-import { loadApiKeys } from "../core/services/provider_settings";
+import { loadApiKeys, loadBaseUrls } from "../core/services/provider_settings";
 import { StarterProjectService } from "../core/services/starter_project";
 
 self.onmessage = async (event: MessageEvent) => {
-  const { type, projectId, epicId, apiKeys } = event.data;
+  const { type, projectId, epicId, apiKeys, baseUrls } = event.data;
 
   if (apiKeys) loadApiKeys(apiKeys);
+  if (baseUrls) loadBaseUrls(baseUrls);
 
   const service = new StarterProjectService();
   try {

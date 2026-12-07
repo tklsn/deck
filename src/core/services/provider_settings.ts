@@ -1,4 +1,7 @@
+import { KEYED_PROVIDERS, URL_PROVIDERS } from "../adapters/LLMsManagement/providers";
+
 const KEY_PREFIX = "provider_settings:apiKey:";
+const URL_PREFIX = "provider_settings:baseUrl:";
 
 // In-memory cache of decrypted keys — populated at startup via loadApiKeysFromStorage()
 // and kept in sync by setApiKey/removeApiKey. Synchronous reads are safe after init.
@@ -8,7 +11,9 @@ const _decryptedCache = new Map<string, string>();
 // Populated by the worker host via loadApiKeys() before any LLM call is made.
 const _memoryStore: Record<string, string> = {};
 
-const KNOWN_PROVIDERS = ["openai", "anthropic", "openrouter"] as const;
+// URLs escolhidas pelo usuário (provedores locais e custom). Não são segredo: ficam
+// em texto no localStorage; nos workers, chegam por loadBaseUrls().
+const _baseUrlMemory: Record<string, string> = {};
 
 // ─── encryption helpers ───────────────────────────────────────────────────────
 
@@ -33,7 +38,7 @@ async function _decrypt(ciphertext: string): Promise<string> {
  * in-memory cache. Must be awaited before any call to getApiKey().
  */
 export async function loadApiKeysFromStorage(): Promise<void> {
-  for (const provider of KNOWN_PROVIDERS) {
+  for (const provider of KEYED_PROVIDERS) {
     const stored = localStorage.getItem(KEY_PREFIX + provider);
     if (!stored) continue;
     try {
@@ -72,5 +77,41 @@ export async function removeApiKey(provider: string): Promise<void> {
 export function loadApiKeys(keys: Record<string, string | null>): void {
   for (const [provider, key] of Object.entries(keys)) {
     if (key) _memoryStore[provider] = key;
+  }
+}
+
+/** Chaves de todos os provedores com chave, para repassar a um worker. */
+export function collectApiKeys(): Record<string, string | null> {
+  return Object.fromEntries(KEYED_PROVIDERS.map((p) => [p, getApiKey(p)]));
+}
+
+// ─── URLs (provedores locais e custom) ────────────────────────────────────────
+
+function _hasLocalStorage(): boolean {
+  return typeof localStorage !== "undefined";
+}
+
+/** URL escolhida pelo usuário, ou null para usar a padrão do provedor. */
+export function getBaseUrl(provider: string): string | null {
+  if (_baseUrlMemory[provider] !== undefined) return _baseUrlMemory[provider] || null;
+  if (!_hasLocalStorage()) return null;
+  return localStorage.getItem(URL_PREFIX + provider) || null;
+}
+
+export function setBaseUrl(provider: string, url: string): void {
+  const value = url.trim();
+  if (value) localStorage.setItem(URL_PREFIX + provider, value);
+  else localStorage.removeItem(URL_PREFIX + provider);
+}
+
+/** URLs de todos os provedores que aceitam URL, para repassar a um worker. */
+export function collectBaseUrls(): Record<string, string | null> {
+  return Object.fromEntries(URL_PROVIDERS.map((p) => [p, getBaseUrl(p)]));
+}
+
+/** Chamado pelos workers com as URLs vindas da thread principal. */
+export function loadBaseUrls(urls: Record<string, string | null>): void {
+  for (const [provider, url] of Object.entries(urls)) {
+    if (url) _baseUrlMemory[provider] = url;
   }
 }
