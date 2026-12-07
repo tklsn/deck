@@ -2,7 +2,7 @@
 import { computed, ref } from "vue";
 import { useRouter } from "vue-router";
 import { Plus, Search, Upload } from "@lucide/vue";
-import { Button } from "@/components/ui/button";
+import Button from "#fobos-components/Button.vue";
 import AiCard from "@/components/AiCard.vue";
 import ProjectCard from "@/components/ProjectCard.vue";
 import type { ProviderId } from "@/core/adapters/LLMsManagement/providers";
@@ -76,7 +76,7 @@ async function exportFile(project: StarterProjectRecord) {
     </Button>
     <div class="mt-9 flex items-center justify-between gap-4 border-t pt-3">
       <span class="text-[13px] text-muted-foreground">{{ t('haveFile') }}</span>
-      <Button variant="outline" @click="input?.click()"><Upload />{{ t('importProject') }}</Button>
+      <Button variant="outlined" @click="input?.click()" class="[&_svg]:size-4"><Upload />{{ t('importProject') }}</Button>
     </div>
     <p v-if="error" role="alert" class="mt-3 text-sm text-danger">{{ error }}</p>
   </section>
@@ -95,7 +95,7 @@ async function exportFile(project: StarterProjectRecord) {
         <div class="flex h-9 items-center rounded-lg border bg-card p-0.5" role="group" :aria-label="t('filterStatus')">
           <button v-for="[value, label] in filters" :key="value" type="button" class="h-full rounded-md px-4 text-sm" :class="filter === value ? 'bg-accent font-medium' : 'text-muted-foreground'" :aria-pressed="filter === value" @click="filter = value">{{ t(label) }}</button>
         </div>
-        <Button variant="outline" @click="input?.click()"><Upload />{{ t('import') }}</Button>
+        <Button variant="outlined" @click="input?.click()" class="[&_svg]:size-4"><Upload />{{ t('import') }}</Button>
       </div>
     </div>
     <p v-if="error" role="alert" class="mt-3 text-sm text-danger">{{ error }}</p>

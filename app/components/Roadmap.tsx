@@ -9,7 +9,7 @@ import {
   Zap,
 } from "@lucide/vue";
 import { ref } from "vue";
-import { Badge } from "./ui/badge";
+const badgeBase = "inline-flex w-fit shrink-0 items-center justify-center gap-1 overflow-hidden whitespace-nowrap rounded-full border px-2 py-0.5 text-xs font-medium";
 
 const phases = [
   {
@@ -108,7 +108,7 @@ export default function Roadmap() {
       <div class="max-w-2xl mx-auto">
         {/* Header */}
         <div class="mb-10">
-          <Badge class="bg-transparent mb-3">Roadmap 2025</Badge>
+          <span class={` border-transparent bg-transparent text-primary-foreground mb-3`}>Roadmap 2025</span>
           <h1 class="text-3xl font-bold tracking-tight ">Plano de Produto</h1>
           <p class="text-sm  mt-1">
             Acompanhe a evolução da plataforma trimestre a trimestre.
@@ -168,7 +168,7 @@ export default function Roadmap() {
                       <div class="flex items-start justify-between gap-2">
                         <div class="flex items-center gap-2 flex-wrap">
                           <Icon class="w-4 h-4 text-zinc-400" />
-                          <Badge class={badgeCls}>{label}</Badge>
+                          <span class={` `}>{label}</span>
                           <span class="text-xs text-zinc-400">
                             {phase.quarter}
                           </span>

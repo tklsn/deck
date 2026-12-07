@@ -3,7 +3,7 @@ import { computed, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { Sparkles } from "@lucide/vue";
 import AiCard from "@/components/AiCard.vue";
-import { Button } from "@/components/ui/button";
+import Button from "#fobos-components/Button.vue";
 import Input from "#fobos-components/Input.vue";
 import Textarea from "#fobos-components/Textarea.vue";
 import { createLLMProvider, isProviderId, type ProviderId } from "@/core/adapters/LLMsManagement/providers";
@@ -76,7 +76,7 @@ async function submit() {
     <AiCard v-model:provider="provider" v-model:model="model" v-model:detecting="detecting" :initial-provider="initialProvider" :initial-model="initialModel" class="mt-8" />
     <p v-if="error" role="alert" class="mt-3 text-sm text-danger">{{ error }}</p>
     <div class="mt-7 flex justify-end">
-      <Button type="submit" size="lg" class="w-40" :disabled="!ready || submitting || prompt.trim().length < 3"><Sparkles />{{ t(submitting ? 'creating' : 'createProject') }}</Button>
+      <Button type="submit" size="lg" class="[&_svg]:size-4 w-40" :disabled="!ready || submitting || prompt.trim().length < 3"><Sparkles />{{ t(submitting ? 'creating' : 'createProject') }}</Button>
     </div>
   </form>
 </template>

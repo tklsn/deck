@@ -10,9 +10,13 @@ import ShellHeader from "@/components/ShellHeader.vue";
 import DocumentReader from "@/components/DocumentReader.vue";
 import EpicReader from "@/components/EpicReader.vue";
 import GenerationNotice from "@/components/GenerationNotice.vue";
-import { Button } from "@/components/ui/button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { SidebarInset, SidebarMenuButton, SidebarProvider } from "@/components/ui/sidebar";
+import Button from "#fobos-components/Button.vue";
+import DropdownMenu from "#fobos-components/DropdownMenu.vue";
+import DropdownMenuContent from "#fobos-components/DropdownMenuContent.vue";
+import DropdownMenuItem from "#fobos-components/DropdownMenuItem.vue";
+import DropdownMenuTrigger from "#fobos-components/DropdownMenuTrigger.vue";
+import SideBarButton from "#fobos-components/SideBarButton.vue";
+import { useSidebar } from "@/lib/sidebar";
 import { useLiveQuery } from "@/core/composables/useLiveQuery";
 import { runningProjects, startProjectGeneration, stopProjectGeneration } from "@/core/composables/useProjectGeneration";
 import { artifactToMarkdown, useProjectExport } from "@/core/composables/useProjectExport";
@@ -28,6 +32,7 @@ import { providerLabel, t } from "@/lib/i18n";
 definePageMeta({ layout: false, key: (route) => String("id" in route.params ? route.params.id : "") });
 
 const route = useRoute();
+const { open } = useSidebar();
 const id = String(route.params.id);
 const base = `/project/${id}`;
 const path = computed(() => [route.params.view ?? []].flat());
@@ -143,7 +148,7 @@ async function exportMarkdown() {
 </script>
 
 <template>
-  <SidebarProvider class="h-svh overflow-hidden">
+  <div class="flex h-svh w-full overflow-hidden bg-sidebar">
     <AppSidebar>
       <template #brand>
         <RouterLink to="/" class="flex items-center gap-2 px-2 pt-2 text-[13px] text-muted-foreground hover:text-foreground"><ArrowLeft class="size-4" />{{ t('back') }}</RouterLink>
@@ -151,22 +156,22 @@ async function exportMarkdown() {
       </template>
       <template #default>
         <template v-for="item in pipeline" :key="item.key">
-          <SidebarMenuButton as-child :is-active="step?.key === item.key && !activeEpic" class="h-9 gap-2.5 rounded-lg px-3 text-[13px]">
+          <SideBarButton as-child :variant="step?.key === item.key && !activeEpic ? 'active' : 'inactive'" class="h-9 gap-2.5 rounded-lg px-3 text-[13px] [&_svg]:size-4">
             <RouterLink :to="`${base}/${item.key}`">
               <component :is="item.icon" />
               <span class="flex-1 truncate">{{ t(item.label) }}</span>
               <ChevronDown v-if="item.key === 'epics' && inEpics" class="text-muted-foreground" />
               <component :is="statuses[status?.[item.key] ?? 'PENDING'].icon" :class="statuses[status?.[item.key] ?? 'PENDING'].color" :aria-label="t(statuses[status?.[item.key] ?? 'PENDING'].label)" />
             </RouterLink>
-          </SidebarMenuButton>
+          </SideBarButton>
         </template>
         <template v-if="inEpics">
-          <SidebarMenuButton v-for="{ epic, state } in epics" :key="epic.id" as-child :is-active="activeEpic?.epic.id === epic.id" class="ml-3.5 h-9 w-[calc(100%-0.875rem)] gap-2.5 rounded-lg px-3 text-[13px]">
+          <SideBarButton v-for="{ epic, state } in epics" :key="epic.id" as-child :variant="activeEpic?.epic.id === epic.id ? 'active' : 'inactive'" class="ml-3.5 h-9 w-[calc(100%-0.875rem)] gap-2.5 rounded-lg px-3 text-[13px] [&_svg]:size-4">
             <RouterLink :to="`${base}/epics/${epic.id}`">
               <span class="size-2 shrink-0 rounded-full" :class="dots[state]" :aria-label="t(statuses[state].label)" />
               <span class="truncate">{{ epic.name }}</span>
             </RouterLink>
-          </SidebarMenuButton>
+          </SideBarButton>
         </template>
       </template>
       <template #footer>
@@ -180,18 +185,18 @@ async function exportMarkdown() {
       </template>
     </AppSidebar>
 
-    <SidebarInset class="min-w-0 overflow-hidden border">
+    <main :class="['relative m-2 flex min-w-0 flex-1 flex-col overflow-hidden rounded-[12px] border bg-background shadow-sm', open ? 'ml-0' : 'ml-2']">
       <ShellHeader :title="title">
         <template v-if="project">
           <span id="deck-toc" class="contents" />
-          <Button v-if="busy" variant="ghost" size="icon-sm" :aria-label="t('stopGeneration')" :title="t('stopGeneration')" @click="stopProjectGeneration(id)"><CircleStop /></Button>
-          <Button v-if="markdown" variant="ghost" size="icon-sm" :aria-label="t('copy')" :title="t('copy') + ' (Ctrl+Alt+C)'" aria-keyshortcuts="Control+Alt+C" @click="copy(markdown)"><Copy /></Button>
-          <Button v-if="markdown" variant="ghost" size="icon-sm" :aria-label="t('downloadMarkdown')" :title="t('downloadMarkdown') + ' (Ctrl+Alt+S)'" aria-keyshortcuts="Control+Alt+S" @click="saveDocument"><Download /></Button>
-          <Button v-if="inEpics && !activeEpic" variant="ghost" size="icon-sm" :aria-label="t('shareProject')" :title="t('shareProject')" @click="exportFile(true)"><Share2 /></Button>
-          <Button v-if="activeEpic && epicTab === 'scenarios'" variant="ghost" size="icon-sm" :aria-label="t('copyFeature')" :title="t('copyFeature')" @click="copyScenarios"><FileCode /></Button>
+          <Button v-if="busy" variant="ghost" size="iconSm" :aria-label="t('stopGeneration')" :title="t('stopGeneration')" @click="stopProjectGeneration(id)" class="[&_svg]:size-4"><CircleStop /></Button>
+          <Button v-if="markdown" variant="ghost" size="iconSm" :aria-label="t('copy')" :title="t('copy') + ' (Ctrl+Alt+C)'" aria-keyshortcuts="Control+Alt+C" @click="copy(markdown)" class="[&_svg]:size-4"><Copy /></Button>
+          <Button v-if="markdown" variant="ghost" size="iconSm" :aria-label="t('downloadMarkdown')" :title="t('downloadMarkdown') + ' (Ctrl+Alt+S)'" aria-keyshortcuts="Control+Alt+S" @click="saveDocument" class="[&_svg]:size-4"><Download /></Button>
+          <Button v-if="inEpics && !activeEpic" variant="ghost" size="iconSm" :aria-label="t('shareProject')" :title="t('shareProject')" @click="exportFile(true)" class="[&_svg]:size-4"><Share2 /></Button>
+          <Button v-if="activeEpic && epicTab === 'scenarios'" variant="ghost" size="iconSm" :aria-label="t('copyFeature')" :title="t('copyFeature')" @click="copyScenarios" class="[&_svg]:size-4"><FileCode /></Button>
           <DropdownMenu>
             <DropdownMenuTrigger as-child>
-              <Button size="icon-sm" variant="ghost" :aria-label="t('projectActions')" :title="t('projectActions')"><Ellipsis /></Button>
+              <Button size="iconSm" variant="ghost" :aria-label="t('projectActions')" :title="t('projectActions')" class="[&_svg]:size-4"><Ellipsis /></Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuItem @select="exportFile()">{{ t('exportProject') }}</DropdownMenuItem>
@@ -210,7 +215,7 @@ async function exportMarkdown() {
           <template v-if="activeDocument && content">
             <DocumentReader :content="content" />
             <nav v-if="previous || next" class="mt-12 flex max-w-[640px] justify-between gap-5" :aria-label="t('documentNavigation')">
-              <Button v-if="previous" as-child variant="outline" size="lg"><RouterLink :to="`${base}/${previous.key}`">← {{ t(previous.label) }}</RouterLink></Button>
+              <Button v-if="previous" as-child variant="outlined" size="lg"><RouterLink :to="`${base}/${previous.key}`">← {{ t(previous.label) }}</RouterLink></Button>
               <Button v-if="next" as-child size="lg" class="ml-auto"><RouterLink :to="`${base}/${next.key}`">{{ t(next.label) }} →</RouterLink></Button>
             </nav>
           </template>
@@ -234,6 +239,6 @@ async function exportMarkdown() {
       </div>
       <ProjectModelDialog v-if="project" v-model:open="modelDialog" :project="project" />
       <ProjectDeleteDialog v-model="deleting" redirect />
-    </SidebarInset>
-  </SidebarProvider>
+    </main>
+  </div>
 </template>

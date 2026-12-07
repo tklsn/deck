@@ -2,8 +2,11 @@
 import { ArrowUp, TableOfContents } from "@lucide/vue";
 import { nextTick, onBeforeUnmount, ref, watch } from "vue";
 import TocList from "#fobos-components/TocList.vue";
-import { Button } from "@/components/ui/button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import Button from "#fobos-components/Button.vue";
+import DropdownMenu from "#fobos-components/DropdownMenu.vue";
+import DropdownMenuContent from "#fobos-components/DropdownMenuContent.vue";
+import DropdownMenuItem from "#fobos-components/DropdownMenuItem.vue";
+import DropdownMenuTrigger from "#fobos-components/DropdownMenuTrigger.vue";
 import { t } from "@/lib/i18n";
 import { activeIndex } from "@/lib/toc";
 
@@ -101,7 +104,7 @@ onBeforeUnmount(() => {
   <Teleport v-if="items.length" defer to="#deck-toc">
     <DropdownMenu>
       <DropdownMenuTrigger as-child>
-        <Button variant="ghost" size="icon-sm" class="xl:hidden" :aria-label="t('toc')" :title="t('toc')"><TableOfContents /></Button>
+        <Button variant="ghost" size="iconSm" class="[&_svg]:size-4 xl:hidden" :aria-label="t('toc')" :title="t('toc')"><TableOfContents /></Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" class="max-h-[70svh] w-72">
         <DropdownMenuItem v-for="item in items" :key="item.id" :class="[item.level > 1 && 'pl-6', item.id === active && 'font-bold text-primary']" @select="pick(item.id)">

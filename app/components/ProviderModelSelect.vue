@@ -1,20 +1,13 @@
 <script setup lang="ts">
 import Input from "#fobos-components/Input.vue";
-import { Field, FieldError, FieldLabel } from "@/components/ui/field";
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectLabel,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import FormGroup from "#fobos-components/FormGroup.vue";
+import Label from "#fobos-components/Label.vue";
+import SelectMenu from "#fobos-components/SelectMenu.vue";
 import {
   useProviderModelSelect,
   type ProviderValue,
 } from "@/core/composables/useProviderModelSelect";
-import { Cloud, Cpu, KeyRound, LoaderCircle } from "@lucide/vue";
+import { KeyRound, LoaderCircle } from "@lucide/vue";
 import { t } from "@/lib/i18n";
 import { computed, onMounted, useId, watch } from "vue";
 
@@ -69,54 +62,22 @@ onMounted(() => {
 defineExpose({ detect, loadModels });
 
 const modelListId = useId();
+const modelInputId = useId();
 
-const selectedProvider = computed(() =>
-  providers.value.find((p) => p.value === provider.value),
+// SelectMenu do Fobos não tem grupos nem ícones: lista plana, com o motivo entre parênteses nas opções indisponíveis.
+const providerOptions = computed(() =>
+  providers.value.map((p) => ({
+    value: p.value,
+    label: p.enabled ? p.label : `${p.label} (${p.local ? t("missingLocal") : t("missingConfig")})`,
+    disabled: !p.enabled,
+  })),
 );
-
-const groups = computed(() => [
-  { label: t("local"), items: providers.value.filter((p) => p.local) },
-  { label: t("cloud"), items: providers.value.filter((p) => !p.local) },
-]);
 </script>
 
 <template>
-  <Field>
-    <FieldLabel>{{ t("provider") }}</FieldLabel>
-    <Select v-model="provider" :disabled="detecting">
-      <SelectTrigger :aria-label="t('provider')" :aria-invalid="!!providerError">
-        <SelectValue :placeholder="t('select')">
-          <div
-            v-if="provider && selectedProvider"
-            class="flex items-center gap-2"
-          >
-            <component :is="selectedProvider.local ? Cpu : Cloud" class="h-4 w-4" aria-hidden="true" />
-            <span>{{ selectedProvider.label }}</span>
-          </div>
-        </SelectValue>
-      </SelectTrigger>
-      <SelectContent position="item-aligned">
-        <SelectGroup v-for="group in groups" :key="group.label">
-          <SelectLabel>{{ group.label }}</SelectLabel>
-          <SelectItem
-            v-for="option in group.items"
-            :key="option.value"
-            :value="option.value"
-            :disabled="!option.enabled"
-          >
-            <div class="flex items-center gap-2">
-              <component :is="option.local ? Cpu : Cloud" class="h-4 w-4" aria-hidden="true" />
-              <span>{{ option.label }}</span>
-              <span
-                v-if="!option.enabled"
-                class="text-muted-foreground text-xs"
-                >{{ option.local ? t("missingLocal") : t("missingConfig") }}</span
-              >
-            </div>
-          </SelectItem>
-        </SelectGroup>
-      </SelectContent>
-    </Select>
+  <FormGroup class="w-full gap-3" :error="providerError">
+    <Label>{{ t("provider") }}</Label>
+    <SelectMenu v-model="provider" :options="providerOptions" :placeholder="t('select')" :disabled="detecting" />
     <p
       v-if="detecting"
       class="text-muted-foreground flex items-center gap-1.5 text-xs"
@@ -124,12 +85,11 @@ const groups = computed(() => [
       <LoaderCircle class="h-3 w-3 animate-spin" />
       {{ t("detecting") }}
     </p>
-    <FieldError v-if="providerError" :errors="[providerError]" />
-  </Field>
+  </FormGroup>
 
-  <Field>
-    <FieldLabel>{{ t("model") }}</FieldLabel>
-    <Input class="deck-fobos-muted" v-model="model" :list="modelListId" :placeholder="t('selectModel')" :aria-label="t('model')" :disabled="!provider || detecting || loadingModels || apiKeyMissing" :aria-invalid="!!modelError" />
+  <FormGroup class="w-full gap-3" :error="modelError">
+    <Label :for="modelInputId">{{ t("model") }}</Label>
+    <Input :id="modelInputId" class="deck-fobos-muted" v-model="model" :list="modelListId" :placeholder="t('selectModel')" :aria-label="t('model')" :disabled="!provider || detecting || loadingModels || apiKeyMissing" :aria-invalid="!!modelError" />
     <datalist :id="modelListId">
       <option v-for="m in availableModels" :key="m.id" :value="m.id">{{ m.name }}</option>
     </datalist>
@@ -149,6 +109,5 @@ const groups = computed(() => [
     >
       {{ t("noModels") }}
     </p>
-    <FieldError v-if="modelError" :errors="[modelError]" />
-  </Field>
+  </FormGroup>
 </template>

@@ -2,7 +2,7 @@
 import { computed, ref, watch } from "vue";
 import { RefreshCw } from "@lucide/vue";
 import ProviderModelSelect from "@/components/ProviderModelSelect.vue";
-import { Button } from "@/components/ui/button";
+import Button from "#fobos-components/Button.vue";
 import Modal from "#fobos-components/Modal.vue";
 import { isProviderId, type ProviderId } from "@/core/adapters/LLMsManagement/providers";
 import { runningProjects } from "@/core/composables/useProjectGeneration";
@@ -66,8 +66,8 @@ async function save(regenerate: boolean, resume = true) {
           <p class="text-sm font-bold">{{ t('regenerate') }}</p>
           <p class="text-xs text-muted-foreground">{{ t('regenerateDescription') }}</p>
         </div>
-        <Button v-if="!confirm" variant="destructive" :disabled="!ready" @click="confirm = true"><RefreshCw />{{ t('regenerate') }}</Button>
-        <Button v-else variant="destructive" :disabled="!ready" @click="save(true)">{{ t('confirmRegenerate') }}</Button>
+        <Button v-if="!confirm" variant="dangerOutlined" :disabled="!ready" @click="confirm = true" class="[&_svg]:size-4"><RefreshCw />{{ t('regenerate') }}</Button>
+        <Button v-else variant="dangerOutlined" :disabled="!ready" @click="save(true)">{{ t('confirmRegenerate') }}</Button>
       </section>
     </div>
     <template #footer>
