@@ -16,33 +16,29 @@ You describe an idea. D.E.C.K. uses AI to generate:
 
 ## How it works
 
-### 1. Empty project list
+The interface is currently in Portuguese (pt-BR). The project data in these screenshots is made up.
 
-![Empty project list](docs/screenshots/empty_projects.jpeg)
+### 1. First run
 
-Initial state of the app. The "My Projects" screen shows an empty state prompting the user to create their first project.
+![First run](docs/screenshots/empty_projects.jpeg)
 
----
-
-### 2. Project creation
-
-![Project creation](docs/screenshots/project_creation.jpeg)
-
-Project creation form. The user provides:
-
-- **Title** — project name
-- **Prompt** — free-form description of the idea (no format restrictions)
-- **Language** — output language for all generated artifacts (e.g. `pt-BR`, `en-US`)
-- **AI Provider** — provider to use for generation (cloud, local or any OpenAI-compatible API; see [Supported AI providers](#supported-ai-providers))
-- **Model** — specific model from the selected provider
+With no projects yet, the app asks for two things: which AI to use (a local Ollama or LM Studio is detected automatically) and the idea. Existing `.deck.json` files can be imported here.
 
 ---
 
-### 3. API key settings
+### 2. New idea
 
-![API key settings](docs/screenshots/settings.jpeg)
+![New idea](docs/screenshots/project_creation.jpeg)
 
-Global settings panel, "AI providers". Cloud providers each take their own API key; local servers (Ollama, LM Studio, llama.cpp, Jan, vLLM) take an editable URL, and any OpenAI-compatible endpoint can be added with a URL and an optional key. Keys stay on your machine and are never sent to external servers.
+Describe the idea in your own words. The title is optional (the AI suggests one), you pick the language of the documents, and the detected AI can be changed with **Trocar**.
+
+---
+
+### 3. AI providers
+
+![AI providers](docs/screenshots/settings.jpeg)
+
+Local and cloud providers on the left, one panel on the right: API key or URL, default model for new projects and a connection test. In the desktop app keys are encrypted with the OS keychain and are only sent to the provider chosen for a generation.
 
 ---
 
@@ -50,82 +46,77 @@ Global settings panel, "AI providers". Cloud providers each take their own API k
 
 ![Generation in progress](docs/screenshots/main_project_pending.jpeg)
 
-Project dashboard during artifact generation. Artifacts are processed sequentially, the screen updates automatically as each one completes:
-
-1. Enhanced Context *(processing)*
-2. Requirements Document *(pending)*
-3. Project Plan *(pending)*
-4. Project Scope *(pending)*
-5. Project Architecture *(pending)*
-6. Epics *(pending)*
+Inside a project the sidebar is the pipeline: enhanced context, requirements, plan, scope, architecture and epics, each with its status. Documents can be read while the next ones are generated, and generation can be stopped.
 
 ---
 
-### 5. Generation complete
+### 5. Projects
 
-![Generation complete](docs/screenshots/main_project_done.jpeg)
+![Projects](docs/screenshots/projects.jpeg)
 
-All artifacts generated successfully. Each card shows a **Done** badge and a **View** link. The **View Epics** and **Export** buttons become available once processing finishes.
-
----
-
-### 6. Partial generation failure
-
-![Partial generation failure](docs/screenshots/main_project_error.jpeg)
-
-Partial failure scenario: the **Project Scope** artifact failed. The alert banner shows how many artifacts failed and offers two recovery actions — **Retry** (reprocesses with the same provider) and **Switch provider** (opens project settings).
+Each project is a card with the progress of the six steps, status, provider and date. Search, filter, import, and export or delete from the card menu.
 
 ---
 
-### 7. Project settings — switching provider/model
+### 6. Documents
 
-![Project settings](docs/screenshots/select_model.jpeg)
+![Documents](docs/screenshots/main_project_done.jpeg)
 
-Per-project settings modal, accessible at any time. Lets the user swap provider and model without leaving the project. Available actions:
-
-- **Save** — persist the new configuration for future generations
-- **Retry** — reprocess failed artifacts with the new provider
-- **Regenerate all** — discard all artifacts and restart generation from scratch
+Each artifact is a reading page with a table of contents, copy, download as Markdown and previous/next.
 
 ---
 
-### 8. Artifact view — Requirements Document
+### 7. Requirements document
 
-![Requirements Document](docs/screenshots/requirement.jpeg)
+![Requirements document](docs/screenshots/requirement.jpeg)
 
-Requirements Document artifact view. Content is generated in Markdown and rendered in the UI. The example shows functional requirements grouped by theme (e.g. profile management, clinical workflows), each with detailed acceptance criteria.
-
----
-
-### 9. Epic list
-
-![Epic list](docs/screenshots/project_epics.jpeg)
-
-Overview of all generated epics. Each card shows the epic name, a short description, and the generation status of its User Stories and BDD scenarios. The example produced 5 epics:
-
-- Integration & Monitoring
-- Identity & Access Management
-- Clinical Scheduling Flow
-- Financial & Engagement
-- Clinical Data Management (EHR)
+Functional and non-functional requirements with identifiers and priority.
 
 ---
 
-### 10. Epic detail — User Stories
+### 8. When a step fails
 
-![User Stories](docs/screenshots/epics_US.jpeg)
+![When a step fails](docs/screenshots/main_project_error.jpeg)
 
-Epic detail with the **User Stories** tab active. Each story includes a title, description, acceptance criteria, and subtasks. The example shows the *Integration & Monitoring* epic with stories covering IoT device integration and scheduling/payment API connections.
+The reason and the next step in one place. What was already generated stays saved, and **Tentar de novo** continues from where it stopped.
 
 ---
 
-### 11. Epic detail — BDD scenarios
+### 9. Switching model
+
+![Switching model](docs/screenshots/select_model.jpeg)
+
+Change the project's provider or model and continue, only save, or regenerate everything (which replaces all documents and epics).
+
+---
+
+### 10. Epics
+
+![Epics](docs/screenshots/project_epics.jpeg)
+
+One row per epic with its number of user stories and scenarios; the epics also appear in the sidebar.
+
+---
+
+### 11. User stories
+
+![User stories](docs/screenshots/epics_US.jpeg)
+
+Stories open one at a time, with acceptance criteria and subtasks.
+
+---
+
+### 12. BDD scenarios
 
 ![BDD scenarios](docs/screenshots/epics_BDD.jpeg)
 
-Same epic detail with the **BDD** tab active. Given/When/Then scenarios are generated for each story, covering both happy paths and failure cases. The example shows scenarios for IoT Bridge integration: successful connection, invalid credentials, and polling with no active devices.
+One block per Given/When/Then scenario, and the whole set can be copied as a `.feature` file.
 
-### 12. Video
+---
+
+### Video
+
+Recorded with the previous interface.
 
 https://github.com/user-attachments/assets/ff221b8b-78ce-4632-ad83-bd39543690d3
 
@@ -133,11 +124,14 @@ https://github.com/user-attachments/assets/ff221b8b-78ce-4632-ad83-bd39543690d3
 
 | Where | Providers | What you configure |
 | ----- | --------- | ------------------ |
-| Cloud | OpenAI, Anthropic, Google Gemini, OpenRouter, OpenCode Zen (Chat Completions models), Groq, DeepSeek, Mistral, xAI | API key |
+| Cloud | OpenAI, Anthropic, Google Gemini, OpenRouter, OpenCode Zen (see note below), Groq, DeepSeek, Mistral, xAI | API key |
 | Your machine | Ollama, LM Studio, llama.cpp (`llama-server`), Jan, vLLM | nothing (default URL), or another URL on your network |
+| OpenCode on this machine | A running `opencode serve --cors app://deck`, already signed in to OpenCode | server password (default URL `http://127.0.0.1:4096/`) |
 | Any OpenAI-compatible API | Together, Fireworks, Azure OpenAI, LocalAI... | URL, and an API key if the server asks for one |
 
-Models are listed from each provider's own `/models` endpoint, so new models show up without an app update. All providers speak the OpenAI-compatible Chat Completions API through `@tklsn/generation-core`.
+Models are listed from each provider's own `/models` endpoint, so new models show up without an app update. All providers speak the OpenAI-compatible Chat Completions API through `@tklsn/generation-core`, except OpenCode on this machine, which uses the server's experimental text generation endpoint (no streaming).
+
+Note: calling OpenCode Zen directly currently fails inside the desktop app because of a CORS preflight on the service side. Use OpenCode on this machine instead.
 
 Bring your own API key. Keys are encrypted with the OS keychain via Electron's `safeStorage`.
 
