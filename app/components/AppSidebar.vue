@@ -7,7 +7,7 @@ import { useSidebar } from "@/components/ui/sidebar/utils";
 import { appName } from "@/lib/featureFlags";
 import { t } from "@/lib/i18n";
 
-defineProps<{ count: number }>();
+defineProps<{ count?: number }>();
 const mode = useColorMode();
 const { setOpenMobile } = useSidebar();
 </script>
@@ -15,10 +15,12 @@ const { setOpenMobile } = useSidebar();
 <template>
   <Sidebar variant="inset">
     <SidebarHeader>
+      <slot name="brand">
       <RouterLink to="/" class="flex items-center gap-2 px-2 py-1" @click="setOpenMobile(false)">
         <img :src="logo" alt="" class="size-8" />
         <span class="font-semibold">{{ appName }}</span>
       </RouterLink>
+      </slot>
     </SidebarHeader>
     <SidebarContent class="p-2">
       <slot>

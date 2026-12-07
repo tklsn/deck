@@ -1,3 +1,6 @@
+import { locale, t, fieldLabel } from "@/lib/i18n";
+import { documents } from "@/lib/pipeline";
+import { downloadText } from "@/lib/utils";
 import type {
   StarterProjectEpicRecord,
   StarterProjectRecord,
@@ -5,50 +8,7 @@ import type {
 } from "../database/StarterProjectDB";
 import { starterProjectDB } from "../database/StarterProjectDB";
 
-const ARTIFACT_KEYS = [
-  "expandedPrompt",
-  "requirementDocument",
-  "projectPlan",
-  "projectScope",
-  "projectArchitecture",
-] as const;
-
-const ARTIFACT_LABELS: Record<(typeof ARTIFACT_KEYS)[number], string> = {
-  expandedPrompt: "Contexto Aprimorado",
-  requirementDocument: "Documento de Requisitos",
-  projectPlan: "Plano do Projeto",
-  projectScope: "Escopo do Projeto",
-  projectArchitecture: "Arquitetura do Projeto",
-};
-
-const FIELD_LABELS: Record<string, string> = {
-  overview: "Visão Geral",
-  features: "Funcionalidades",
-  flows: "Fluxos do Sistema",
-  suggestions: "Sugestões",
-  content: "Descrição",
-  items: "Itens",
-  functional_requirements: "Requisitos Funcionais",
-  non_functional_requirements: "Requisitos Não Funcionais",
-  tasks: "Tarefas",
-  deliverables: "Entregas",
-  milestones: "Marcos",
-  in_scope: "Dentro do Escopo",
-  out_of_scope: "Fora do Escopo",
-  assumptions: "Premissas",
-  components: "Componentes",
-  decisions: "Decisões de Arquitetura",
-  points: "Pontos Essenciais",
-  questions: "Questões",
-  key_concepts: "Conceitos-Chave",
-  epics: "Épicos",
-  screens: "Telas",
-  acceptance_criteria: "Critérios de Aceite",
-  stories: "User Stories",
-  scenarios: "Cenários",
-};
-
-function artifactToMarkdown(content: string, sectionLabel: string): string {
+export function artifactToMarkdown(content: string, sectionLabel: string): string {
   let body: string;
   try {
     const obj = JSON.parse(content) as Record<string, unknown>;
@@ -60,20 +20,21 @@ function artifactToMarkdown(content: string, sectionLabel: string): string {
       for (const [key, value] of Object.entries(obj)) {
         if (key === "section_title" || value === null || value === "" ||
             (Array.isArray(value) && (value as unknown[]).length === 0)) continue;
-        const fieldLabel = FIELD_LABELS[key] ?? key.replace(/_/g, " ");
-        lines.push(`\n**${fieldLabel}**\n`);
+        const heading = fieldLabel(key);
+        lines.push(`\n### ${heading}\n`);
         if (typeof value === "string") {
           lines.push(value);
         } else if (Array.isArray(value) && (value as unknown[]).every((v) => typeof v === "string")) {
           lines.push((value as string[]).map((v) => `- ${v}`).join("\n"));
         } else if (Array.isArray(value)) {
           for (const item of value as Record<string, unknown>[]) {
+            if (!item || typeof item !== "object") continue;
             const itemTitle = item.title ?? item.name;
             if (itemTitle) lines.push(`\n#### ${itemTitle}\n`);
             if (item.description) lines.push(String(item.description));
             for (const [subKey, subVal] of Object.entries(item)) {
               if (Array.isArray(subVal) && (subVal as unknown[]).every((v) => typeof v === "string") && (subVal as unknown[]).length > 0) {
-                lines.push(`\n_${FIELD_LABELS[subKey] ?? subKey}_\n`);
+                lines.push(`\n_${fieldLabel(subKey)}_\n`);
                 lines.push((subVal as string[]).map((v) => `- ${v}`).join("\n"));
               }
             }
@@ -92,12 +53,12 @@ function epicsToMarkdown(
   epics: StarterProjectEpicRecord[],
   userStoriesByEpic: Map<string, StarterProjectUserStoryRecord[]>,
 ): string {
-  const lines: string[] = ["## Épicos"];
+  const lines: string[] = [`## ${t("epics")}`];
   for (const epic of epics) {
     lines.push(`\n### ${epic.name}\n`);
     lines.push(epic.description);
     if (epic.features && epic.features.length > 0) {
-      lines.push(`\n**Funcionalidades**\n`);
+      lines.push(`\n**${fieldLabel("features")}**\n`);
       lines.push(epic.features.map((f) => `- ${f}`).join("\n"));
     }
     if (epic.bdd) {
@@ -106,16 +67,16 @@ function epicsToMarkdown(
     }
     const stories = userStoriesByEpic.get(epic.id) ?? [];
     if (stories.length > 0) {
-      lines.push(`\n**User Stories**\n`);
+      lines.push(`\n**${t("stories")}**\n`);
       for (const story of stories) {
         lines.push(`\n#### ${story.title}\n`);
         lines.push(story.description);
         if (story.acceptanceCriteria) {
-          lines.push(`\n_Critérios de Aceite_\n`);
+          lines.push(`\n_${fieldLabel("acceptance_criteria")}_\n`);
           lines.push(story.acceptanceCriteria);
         }
         if (story.subtasks && story.subtasks.length > 0) {
-          lines.push(`\n_Subtarefas_\n`);
+          lines.push(`\n_${t("subtasks")}_\n`);
           lines.push(story.subtasks.map((s) => `- ${s}`).join("\n"));
         }
       }
@@ -126,17 +87,17 @@ function epicsToMarkdown(
 
 export function useProjectExport() {
   async function exportProject(project: StarterProjectRecord) {
-    const date = new Date().toLocaleDateString("pt-BR");
+    const date = new Date().toLocaleDateString(locale);
     const sections: string[] = [
       `# ${project.title}`,
       `> ${project.prompt}`,
-      `\n_Exportado em ${date}_\n`,
+      `\n_${t("exportedOn", { date })}_\n`,
       "---",
     ];
 
-    for (const key of ARTIFACT_KEYS) {
+    for (const { key, label } of documents) {
       const raw = project[key];
-      if (raw) sections.push(artifactToMarkdown(raw, ARTIFACT_LABELS[key]));
+      if (raw) sections.push(artifactToMarkdown(raw, t(label)));
     }
 
     const epics = await starterProjectDB.starterProjectEpics
@@ -158,13 +119,7 @@ export function useProjectExport() {
       sections.push(epicsToMarkdown(epics, userStoriesByEpic));
     }
 
-    const blob = new Blob([sections.join("\n\n")], { type: "text/markdown" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `${project.title.replace(/[^a-z0-9]/gi, "_")}.md`;
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadText(sections.join("\n\n"), `${project.title.replace(/[^a-z0-9]/gi, "_")}.md`, "text/markdown");
   }
 
   return { exportProject };

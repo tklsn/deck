@@ -126,13 +126,8 @@ export class ProjectRepositoryAdapter implements ProjectRepositoryPort<
     keyOnProject: string,
     status: AIStatus,
   ): Promise<StarterProjectStatus> {
-    project.projectStatus[keyOnProject] = status;
-
-    return await this.__updateStatus(
-      project.projectStatus!,
-      keyOnProject,
-      status,
-    );
+    if (!project.projectStatus) throw new Error("Missing projectStatus");
+    return this.__updateStatus(project.projectStatus, keyOnProject, status);
   }
 
   async getStatus(id: string): Promise<StarterProjectStatus> {

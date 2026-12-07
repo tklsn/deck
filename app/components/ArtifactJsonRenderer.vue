@@ -2,37 +2,10 @@
 import { computed } from "vue";
 import MarkdownRenderer from "./MarkdownRenderer.vue";
 import { parsePartialJson } from "@/core/services/partial_json";
+import { fieldLabel } from "@/lib/i18n";
 import { Badge } from "@/components/ui/badge";
 
 const props = defineProps<{ content: string }>();
-
-const FIELD_LABELS: Record<string, string> = {
-  overview: "Visão Geral",
-  features: "Funcionalidades",
-  flows: "Fluxos do Sistema",
-  suggestions: "Sugestões",
-  section_title: "",
-  content: "Descrição",
-  items: "Itens",
-  functional_requirements: "Requisitos Funcionais",
-  non_functional_requirements: "Requisitos Não Funcionais",
-  tasks: "Tarefas",
-  deliverables: "Entregas",
-  milestones: "Marcos",
-  in_scope: "Dentro do Escopo",
-  out_of_scope: "Fora do Escopo",
-  assumptions: "Premissas",
-  components: "Componentes",
-  decisions: "Decisões de Arquitetura",
-  points: "Pontos Essenciais",
-  questions: "Questões",
-  key_concepts: "Conceitos-Chave",
-  epics: "Épicos",
-  screens: "Telas",
-  acceptance_criteria: "Critérios de Aceite",
-  stories: "User Stories",
-  scenarios: "Cenários",
-};
 
 const PRIORITY_VARIANT: Record<string, "default" | "secondary" | "destructive"> = {
   alta: "destructive",
@@ -41,7 +14,7 @@ const PRIORITY_VARIANT: Record<string, "default" | "secondary" | "destructive"> 
 };
 
 type JsonValue = string | number | boolean | null | JsonValue[] | JsonObject;
-type JsonObject = Record<string, JsonValue>;
+interface JsonObject { [key: string]: JsonValue }
 
 const parsed = computed<JsonObject | null>(() => {
   try {
@@ -72,10 +45,6 @@ function isObjectArray(val: JsonValue): val is JsonObject[] {
   return Array.isArray(val) && val.every((v) => typeof v === "object" && v !== null && !Array.isArray(v));
 }
 
-function label(key: string): string {
-  return FIELD_LABELS[key] ?? key.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
-}
-
 function itemText(item: JsonObject): string {
   const val = item["description"] ?? item["explanation"] ?? item["body"];
   return typeof val === "string" ? val : "";
@@ -93,8 +62,8 @@ function itemText(item: JsonObject): string {
       <!-- Skip empty values -->
       <template v-if="value !== null && value !== undefined && value !== '' && !(Array.isArray(value) && value.length === 0)">
         <section class="space-y-3">
-          <h3 v-if="label(key)" class="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
-            {{ label(key) }}
+          <h3 v-if="fieldLabel(key)" class="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+            {{ fieldLabel(key) }}
           </h3>
 
           <!-- Plain string (possibly with markdown) -->
@@ -149,7 +118,7 @@ function itemText(item: JsonObject): string {
               <template v-for="[subKey, subVal] in Object.entries(item)" :key="subKey">
                 <template v-if="isStringArray(subVal) && subVal.length > 0">
                   <p class="text-xs font-semibold uppercase tracking-widest text-muted-foreground mt-3">
-                    {{ label(subKey) }}
+                    {{ fieldLabel(subKey) }}
                   </p>
                   <ul class="space-y-1.5 pl-1">
                     <li v-for="(s, j) in subVal" :key="j" class="flex gap-3">
