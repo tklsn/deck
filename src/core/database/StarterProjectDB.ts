@@ -1,5 +1,6 @@
 import Dexie, { type EntityTable } from 'dexie';
 import type { AIStatus } from '../domain/AIStatus';
+import type { GenerationErrorInfo } from '../domain/GenerationErrorInfo';
 import type { TaskStatus } from '../domain/TaskStatus';
 
 export interface StarterProjectRecord {
@@ -28,6 +29,8 @@ export interface StarterProjectStatusRecord {
   projectScope?: AIStatus;
   projectArchitecture?: AIStatus;
   epics?: AIStatus;
+  /** Motivo da última falha por artefato (chave do `state.errors` do generation-core). */
+  errors?: Record<string, GenerationErrorInfo>;
   createdAt?: Date;
   updatedAt?: Date;
 }

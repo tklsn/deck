@@ -88,11 +88,17 @@ const processingDone = computed(() => {
   return STATUS_KEYS.every((key) => projectStatus.value![key] === "SUCCESS");
 });
 
-const failureCount = computed(() => {
-  if (!projectStatus.value) return 0;
-  return STATUS_KEYS.filter((key) => projectStatus.value![key] === "FAILURE")
-    .length;
+const failedKeys = computed(() => {
+  if (!projectStatus.value) return [];
+  return STATUS_KEYS.filter((key) => projectStatus.value![key] === "FAILURE");
 });
+
+const failureCount = computed(() => failedKeys.value.length);
+
+/** O que houve e o próximo passo, gravados pela geração; vazio em projetos antigos. */
+function failureReason(key: string) {
+  return projectStatus.value?.errors?.[key];
+}
 
 const currentDoingLabel = computed(() => {
   if (!projectStatus.value) return null;
@@ -318,15 +324,28 @@ async function handleDelete() {
       <!-- Error banner -->
       <div
         v-if="failureCount > 0"
-        class="bg-destructive/10 border-destructive/30 flex items-center justify-between gap-3 rounded-md border px-4 py-3"
+        role="alert"
+        class="bg-destructive/10 border-destructive/30 flex flex-wrap items-start justify-between gap-3 rounded-md border px-4 py-3"
       >
-        <div class="flex items-center gap-2 text-sm">
-          <Icon icon="lucide:alert-triangle" class="text-destructive h-4 w-4 shrink-0" />
-          <span>
-            <strong>{{ failureCount }}</strong> artefato{{ failureCount > 1 ? "s" : "" }} falhou{{ failureCount > 1 ? "ram" : "" }}.
-          </span>
+        <div class="flex min-w-0 flex-1 items-start gap-2 text-sm">
+          <Icon icon="lucide:alert-triangle" class="text-destructive mt-0.5 h-4 w-4 shrink-0" />
+          <div class="min-w-0 space-y-1">
+            <p>
+              <strong>{{ failureCount }}</strong> artefato{{ failureCount > 1 ? "s" : "" }} falhou{{ failureCount > 1 ? "ram" : "" }}.
+            </p>
+            <ul class="space-y-0.5">
+              <li v-for="key in failedKeys" :key="key" class="break-words">
+                <span class="font-medium">{{ LABELS[key] }}:</span>{{ " " }}
+                <template v-if="failureReason(key)">
+                  {{ failureReason(key)!.title }}
+                  <span>{{ failureReason(key)!.next }}</span>
+                </template>
+                <span v-else>sem detalhes desta falha. Tente novamente para ver o motivo.</span>
+              </li>
+            </ul>
+          </div>
         </div>
-        <div class="flex gap-2">
+        <div class="flex flex-wrap gap-2">
           <Button
             variant="outline"
             size="sm"
@@ -408,6 +427,13 @@ async function handleDelete() {
             </div>
             <p class="text-xs font-semibold leading-snug tracking-tight text-foreground/80">
               {{ LABELS[key] }}
+            </p>
+            <p
+              v-if="projectStatus?.[key] === 'FAILURE' && failureReason(key)"
+              class="text-destructive line-clamp-3 text-[10px] leading-snug"
+              :title="`${failureReason(key)!.title} ${failureReason(key)!.next}`"
+            >
+              {{ failureReason(key)!.title }}
             </p>
           </div>
 

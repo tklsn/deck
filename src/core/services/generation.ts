@@ -17,6 +17,8 @@ import {
   type ProviderName,
 } from "@tklsn/generation-core";
 import { starterProjectDB as db } from "../database/StarterProjectDB";
+import type { GenerationErrorInfo } from "../domain/GenerationErrorInfo";
+import { describeGenerationError } from "./generation_errors";
 import { getApiKey } from "./provider_settings";
 
 // Modelo padrão que o deck usava quando o projeto não tinha modelo (ArtifactPromptRef.model).
@@ -83,7 +85,11 @@ export async function loadState(projectId: string): Promise<PipelineState> {
  * (título, prompt, provedor e modelo continuam os do registro, que o usuário pode
  * ter mudado durante a geração). Histórias mantêm campos que o usuário editou (status).
  */
-export async function saveState(state: PipelineState, userId = "local"): Promise<void> {
+export async function saveState(
+  state: PipelineState,
+  userId = "local",
+  reasons: Record<string, GenerationErrorInfo> = {},
+): Promise<void> {
   const tables = [
     db.starterProjects,
     db.starterProjectStatuses,
@@ -119,6 +125,8 @@ export async function saveState(state: PipelineState, userId = "local"): Promise
     await db.starterProjectStatuses.put({
       ...status,
       ...(state.status as Record<string, AIStatus>),
+      // Só os motivos de artefatos que ainda estão com erro no estado.
+      errors: Object.fromEntries(Object.keys(state.errors).flatMap((key) => (reasons[key] ? [[key, reasons[key]]] : []))),
       id: status?.id ?? crypto.randomUUID(),
       projectId: state.id,
       createdAt: status?.createdAt ?? now,
@@ -216,12 +224,20 @@ export async function generateProject(projectId: string, provider?: Provider): P
     });
   };
 
+  // Motivo da última tentativa que falhou, por chave de `state.errors`.
+  const reasons: Record<string, GenerationErrorInfo> = {};
+  const save = (s: PipelineState) => {
+    const snapshot = structuredClone(s);
+    const snapshotReasons = { ...reasons };
+    enqueue(() => saveState(snapshot, undefined, snapshotReasons));
+  };
+
   const opts: PipelineOptions = {
     provider: provider ?? providerFor(state),
     model: state.model ?? DEFAULT_MODEL,
-    onChange: (s) => {
-      const snapshot = structuredClone(s);
-      enqueue(() => saveState(snapshot));
+    onChange: save,
+    onError: ({ key, error }) => {
+      reasons[key] = describeGenerationError(error);
     },
     onProgress: (kind, partial, epicId) => {
       if (epicId || !(DOCUMENT_KINDS as string[]).includes(kind)) return;
@@ -235,7 +251,7 @@ export async function generateProject(projectId: string, provider?: Provider): P
   } finally {
     clearTimeout(timer);
     partials.clear();
-    enqueue(() => saveState(structuredClone(state)));
+    save(state);
     await chain;
   }
   return state;

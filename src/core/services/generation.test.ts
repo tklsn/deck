@@ -76,6 +76,29 @@ describe("generateProject (pacote + Dexie)", () => {
     expect(other.calls[0]!.tool!.name).not.toBe("expand_project_description");
   });
 
+  it("grava o motivo da falha para a tela e limpa quando a nova tentativa dá certo", async () => {
+    const id = await newProject();
+    const keyRejected = Object.assign(new Error("401 Incorrect API key provided"), { status: 401 });
+    await generateProject(
+      id,
+      new MockProvider((call) => {
+        if (call.tool!.name.includes("plan")) throw keyRejected;
+        return twoEpics(call);
+      }),
+    );
+
+    const failed = await statusOf(id);
+    expect(failed?.projectPlan).toBe("FAILURE");
+    expect(failed?.errors).toEqual({
+      projectPlan: { title: "O provedor recusou a chave de API.", next: "Confira a chave em Configurações." },
+    });
+
+    await generateProject(id, new MockProvider(twoEpics));
+    const fixed = await statusOf(id);
+    expect(fixed?.projectPlan).toBe("SUCCESS");
+    expect(fixed?.errors).toEqual({});
+  });
+
   it("'Regenerar tudo' (status PENDING) troca os épicos em vez de duplicar", async () => {
     const id = await newProject();
     await generateProject(id, new MockProvider(twoEpics));
