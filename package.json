@@ -10,7 +10,6 @@
     "build": "pnpm run build:web && pnpm run build:main && electron-builder",
     "electron:dev": "node scripts/electron-dev.mjs",
     "preview": "nuxt preview",
-    "shadcn": "pnpm dlx shadcn-vue@latest",
     "app:dir": "pnpm run build:web && pnpm run build:main && electron-builder --dir",
     "app:dist": "pnpm run build",
     "changelog": "changelogen",
