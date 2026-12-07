@@ -183,6 +183,7 @@ async function exportMarkdown() {
     <SidebarInset class="min-w-0 overflow-hidden border">
       <ShellHeader :title="title">
         <template v-if="project">
+          <span id="deck-toc" class="contents" />
           <Button v-if="busy" variant="ghost" size="icon-sm" :aria-label="t('stopGeneration')" :title="t('stopGeneration')" @click="stopProjectGeneration(id)"><CircleStop /></Button>
           <Button v-if="markdown" variant="ghost" size="icon-sm" :aria-label="t('copy')" :title="t('copy') + ' (Ctrl+Alt+C)'" aria-keyshortcuts="Control+Alt+C" @click="copy(markdown)"><Copy /></Button>
           <Button v-if="markdown" variant="ghost" size="icon-sm" :aria-label="t('downloadMarkdown')" :title="t('downloadMarkdown') + ' (Ctrl+Alt+S)'" aria-keyshortcuts="Control+Alt+S" @click="saveDocument"><Download /></Button>
@@ -200,7 +201,7 @@ async function exportMarkdown() {
           </DropdownMenu>
         </template>
       </ShellHeader>
-      <div class="min-h-0 flex-1 overflow-y-auto px-[60px] pt-6 pb-10" :key="route.path">
+      <div class="min-h-0 flex-1 overflow-y-auto px-[60px] pt-6 pb-10" :key="route.path" data-scroll>
         <p v-if="!data" role="status">{{ t('loading') }}</p>
         <p v-else-if="!project || !step || (inEpics && path[1] && !activeEpic)" class="text-muted-foreground">{{ t('unavailable') }}</p>
         <template v-else>

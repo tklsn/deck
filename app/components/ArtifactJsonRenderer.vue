@@ -3,6 +3,7 @@ import { computed } from "vue";
 import MarkdownRenderer from "./MarkdownRenderer.vue";
 import { parsePartialJson } from "@/core/services/partial_json";
 import { fieldLabel } from "@/lib/i18n";
+import { itemLabel } from "@/lib/toc";
 import { Badge } from "@/components/ui/badge";
 
 const props = defineProps<{ content: string }>();
@@ -82,6 +83,7 @@ function itemText(item: JsonObject): string {
             <div
               v-for="(item, i) in value"
               :key="i"
+              :data-toc="itemLabel(item)"
               class="rounded-md border bg-card p-4 space-y-2"
             >
               <!-- id + badges row -->
