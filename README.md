@@ -200,6 +200,13 @@ Pushing a tag triggers the CI workflow which builds and publishes binaries for a
 - [Dexie.js](https://dexie.org/) — local IndexedDB storage
 - [electron-updater](https://www.electron.build/auto-update) — auto-updates via GitHub Releases
 
+## Fonts
+
+Bundled in `public/fonts/`, each with its license file:
+
+- [Eudoxus Sans](https://stijndv.com/goodies/eudoxus-sans/) by Stijn de Vries, based on [Plus Jakarta Sans](https://github.com/tokotype/PlusJakartaSans). Copyright 2021 Stijn de Vries & The Plus Jakarta Sans Project Authors. [SIL Open Font License 1.1](public/fonts/EudoxusSans-OFL.txt).
+- [Roboto Slab](https://fonts.google.com/specimen/Roboto+Slab) by Christian Robertson, distributed through [Fontsource](https://fontsource.org/fonts/roboto-slab). [Apache License 2.0](public/fonts/RobotoSlab-LICENSE.txt).
+
 ---
 
 Built with ❤️ by The Koala Solution 🐨 in 🇧🇷
