@@ -1,51 +1,39 @@
 import electronPath from "electron";
 import { spawn, spawnSync } from "node:child_process";
 import process from "node:process";
-import { createServer } from "vite";
 
-function run(command, args) {
-  const result =
-    process.platform === "win32"
-      ? spawnSync([command, ...args].join(" "), {
-          stdio: "inherit",
-          shell: true,
-        })
-      : spawnSync(command, args, { stdio: "inherit" });
-  if (result.error) {
-    console.error(`Failed to run ${command}:`, result.error.message);
-    process.exit(1);
-  }
-  if (result.status !== 0) {
-    process.exit(result.status ?? 1);
-  }
-}
+const PORT = 5173;
+const url = `http://localhost:${PORT}`;
+const shell = process.platform === "win32";
 
-run("pnpm", ["exec", "tsc", "-p", "tsconfig.electron.json"]);
-
-const server = await createServer({
-  configFile: "vite.config.ts",
+const tsc = spawnSync("pnpm", ["exec", "tsc", "-p", "tsconfig.electron.json"], {
+  stdio: "inherit",
+  shell,
 });
+if (tsc.status !== 0) process.exit(tsc.status ?? 1);
 
-await server.listen();
+const nuxt = spawn("pnpm", ["exec", "nuxt", "dev", "--port", String(PORT)], {
+  stdio: "inherit",
+  shell,
+});
+nuxt.once("exit", (code) => process.exit(code ?? 0));
 
-const localUrl = server.resolvedUrls?.local?.[0] ?? "http://localhost:5173";
+// Espera o servidor do Nuxt responder antes de abrir a janela.
+for (let i = 0; i < 120; i++) {
+  if (await fetch(url).then((r) => r.ok, () => false)) break;
+  await new Promise((r) => setTimeout(r, 500));
+}
 
 const electronProcess = spawn(electronPath, ["."], {
   stdio: "inherit",
-  env: {
-    ...process.env,
-    VITE_DEV_SERVER_URL: localUrl,
-  },
+  env: { ...process.env, VITE_DEV_SERVER_URL: url },
 });
 
 electronProcess.once("exit", (code) => {
-  void server.close().finally(() => {
-    process.exit(code ?? 0);
-  });
+  nuxt.kill();
+  process.exit(code ?? 0);
 });
 
 for (const signal of ["SIGINT", "SIGTERM"]) {
-  process.on(signal, () => {
-    electronProcess.kill(signal);
-  });
+  process.on(signal, () => electronProcess.kill(signal));
 }

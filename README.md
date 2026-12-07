@@ -42,7 +42,7 @@ Project creation form. The user provides:
 
 ![API key settings](docs/screenshots/settings.jpeg)
 
-Global settings panel. Each AI provider requires its own API key. Keys are stored locally and encrypted via Electron's `safeStorage` — never sent to external servers. In the example, OpenRouter is active with a configured key.
+Global settings panel, "AI providers". Cloud providers each take their own API key; local servers (Ollama, LM Studio, llama.cpp, Jan, vLLM) take an editable URL, and any OpenAI-compatible endpoint can be added with a URL and an optional key. Keys stay on your machine and are never sent to external servers.
 
 ---
 
@@ -158,7 +158,7 @@ The app checks for updates automatically on startup and notifies you when a new 
 
 ## Development
 
-**Requirements:** Node 24, pnpm 10
+**Requirements:** Node `^22.22`, `^24.15` or `>=26` (Nuxt 5), pnpm 10
 
 Generation runs on [`@tklsn/generation-core`](https://github.com/tklsn/generation-core), a private package in GitHub Packages. To install it you need a GitHub token with `read:packages` in your user `~/.npmrc` (the project `.npmrc` only points the `@tklsn` scope to GitHub):
 
@@ -168,7 +168,8 @@ Generation runs on [`@tklsn/generation-core`](https://github.com/tklsn/generatio
 
 ```bash
 pnpm install
-pnpm run electron:dev   # dev mode with hot-reload
+pnpm run electron:dev   # Nuxt dev server + Electron, with hot-reload
+pnpm run dev            # same app in the browser (no Electron, so no safeStorage)
 pnpm test               # generation + IndexedDB tests (mocked AI provider)
 ```
 
@@ -177,7 +178,8 @@ Projects can be exported and imported as versioned JSON (**Exportar projeto** on
 **Build for production:**
 
 ```bash
-pnpm run build          # packages for the current platform
+pnpm run build          # nuxt generate + installers for the current platform
+pnpm run app:dir        # unpacked app in release/, to try it without installing
 ```
 
 **Release a new version:**
@@ -186,12 +188,14 @@ pnpm run build          # packages for the current platform
 pnpm run release        # bumps version, generates changelog, pushes tag
 ```
 
+Source lives in `app/` (Nuxt layout: `pages/`, `layouts/`, `plugins/`, `components/`, and `core/` for ports, adapters and services).
+
 Pushing a tag triggers the CI workflow which builds and publishes binaries for all three platforms to GitHub Releases automatically.
 
 ## Tech stack
 
 - [Electron](https://www.electronjs.org/) — desktop shell
-- [Vue 3](https://vuejs.org/) + [TypeScript](https://www.typescriptlang.org/) + [Vite](https://vite.dev/)
+- [Nuxt 5](https://nuxt.com/) (nightly, client-only: `ssr: false`, no server) + [Vue 3](https://vuejs.org/) + [TypeScript](https://www.typescriptlang.org/). Nuxt is the shared project base; the build is static. The Electron main process serves it over `app://deck/`.
 - [Tailwind CSS v4](https://tailwindcss.com/) + [shadcn-vue](https://www.shadcn-vue.com/)
 - [Dexie.js](https://dexie.org/) — local IndexedDB storage
 - [electron-updater](https://www.electron.build/auto-update) — auto-updates via GitHub Releases

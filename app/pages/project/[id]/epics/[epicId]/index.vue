@@ -16,9 +16,9 @@ import { Icon } from "@iconify/vue";
 import { ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import MarkdownRenderer from "@/components/MarkdownRenderer.vue";
-import { useLiveQuery } from "../../../../core/composables/useLiveQuery";
-import { starterProjectDB } from "../../../../core/database/StarterProjectDB";
-import { StarterProjectService } from "../../../../core/services/starter_project";
+import { useLiveQuery } from "@/core/composables/useLiveQuery";
+import { starterProjectDB } from "@/core/database/StarterProjectDB";
+import { StarterProjectService } from "@/core/services/starter_project";
 
 interface BddScenario {
   title: string;

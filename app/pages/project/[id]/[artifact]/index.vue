@@ -14,9 +14,9 @@ import { Separator } from "@/components/ui/separator";
 import { Icon } from "@iconify/vue";
 import { computed } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { useLiveQuery } from "../../../core/composables/useLiveQuery";
-import { starterProjectDB } from "../../../core/database/StarterProjectDB";
-import { StarterProjectService } from "../../../core/services/starter_project";
+import { useLiveQuery } from "@/core/composables/useLiveQuery";
+import { starterProjectDB } from "@/core/database/StarterProjectDB";
+import { StarterProjectService } from "@/core/services/starter_project";
 
 const route = useRoute();
 const router = useRouter();

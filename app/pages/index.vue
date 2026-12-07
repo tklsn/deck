@@ -9,11 +9,11 @@ import {
 import { flags } from "@/lib/featureFlags";
 import { Icon } from "@iconify/vue";
 import { useRouter } from "vue-router";
-import { useLiveQuery } from "../core/composables/useLiveQuery";
-import type { StarterProjectRecord } from "../core/database/StarterProjectDB";
-import { starterProjectDB } from "../core/database/StarterProjectDB";
-import { importProjectJson } from "../core/services/generation";
-import { StarterProjectService } from "../core/services/starter_project";
+import { useLiveQuery } from "@/core/composables/useLiveQuery";
+import type { StarterProjectRecord } from "@/core/database/StarterProjectDB";
+import { starterProjectDB } from "@/core/database/StarterProjectDB";
+import { importProjectJson } from "@/core/services/generation";
+import { StarterProjectService } from "@/core/services/starter_project";
 import { ref } from "vue";
 
 const LOCAL_USER_ID = "local";

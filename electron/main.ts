@@ -1,12 +1,38 @@
-import { app, BrowserWindow, ipcMain, Menu, safeStorage, shell } from "electron";
+import {
+  app,
+  BrowserWindow,
+  ipcMain,
+  Menu,
+  net,
+  protocol,
+  safeStorage,
+  shell,
+} from "electron";
 import pkg from "electron-updater";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 const { autoUpdater } = pkg;
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 let mainWindow: BrowserWindow | null = null;
+
+// O build do Nuxt usa caminhos absolutos (/_nuxt/...), que não funcionam em file://.
+// ponytail: servimos .output/public por app://deck/; sem cache nem range requests.
+const publicDir = path.join(__dirname, "..", ".output", "public");
+protocol.registerSchemesAsPrivileged([
+  { scheme: "app", privileges: { standard: true, secure: true, supportFetchAPI: true } },
+]);
+
+function registerAppProtocol() {
+  protocol.handle("app", (request) => {
+    const { pathname } = new URL(request.url);
+    const file = path.normalize(path.join(publicDir, decodeURIComponent(pathname)));
+    const inside = file === publicDir || file.startsWith(publicDir + path.sep);
+    const target = inside && path.extname(file) ? file : path.join(publicDir, "index.html");
+    return net.fetch(pathToFileURL(target).toString());
+  });
+}
 
 function initAutoUpdater() {
   if (!app.isPackaged) {
@@ -46,7 +72,7 @@ function createMainWindow() {
   if (devServerUrl) {
     void mainWindow.loadURL(devServerUrl);
   } else {
-    void mainWindow.loadFile(path.join(__dirname, "..", "dist", "index.html"));
+    void mainWindow.loadURL("app://deck/");
   }
 
   mainWindow.on("closed", () => {
@@ -66,6 +92,7 @@ ipcMain.handle("safe-storage:decrypt", (_event, ciphertext: string): string => {
 });
 
 app.whenReady().then(() => {
+  registerAppProtocol();
   Menu.setApplicationMenu(null);
   createMainWindow();
   initAutoUpdater();
