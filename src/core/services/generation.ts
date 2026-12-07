@@ -21,7 +21,7 @@ import type { GenerationErrorInfo } from "../domain/GenerationErrorInfo";
 import { describeGenerationError } from "./generation_errors";
 import { getApiKey } from "./provider_settings";
 
-// Modelo padrão que o deck usava quando o projeto não tinha modelo (ArtifactPromptRef.model).
+// Modelo padrão que o deck usava quando o projeto não tinha modelo.
 const DEFAULT_MODEL = "openai/gpt-4o-mini";
 const PROGRESS_FLUSH_MS = 300;
 const STATUS_KEYS = [...DOCUMENT_KINDS, "epics"] as const;

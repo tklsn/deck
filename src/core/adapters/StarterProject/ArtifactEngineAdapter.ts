@@ -1,4 +1,3 @@
-import type { ArtifactPromptRef } from "../../domain/ArtifactPromptRef";
 import type { ArtifactResource } from "../../domain/ArtifactResource";
 import type { StarterProject } from "../../domain/StarterProject/StarterProject";
 import type { ArtifactEnginePort } from "../../ports/UtilsAndLLMs/ArtifactEnginePort";
@@ -42,44 +41,6 @@ export class StarterProjectArtifactEngineAdapter implements ArtifactEnginePort<S
     },
   ];
 
-  private _artifactsPromptRef: ArtifactPromptRef[] = [
-    {
-      promptRef: "sofia:starter:expand-prompt",
-      model: "openai/gpt-4o-mini",
-      keyOfInput: "prompt",
-      keyOnProject: "expandedPrompt",
-      rag: "sofia:starter:expand-prompt:rag-input",
-    },
-    {
-      promptRef: "sofia:starter:requirement-document",
-      model: "openai/gpt-4o-mini",
-      keyOfInput: ["prompt", "expandedPrompt"],
-      keyOnProject: "requirementDocument",
-      rag: "sofia:starter:requirement-document:rag-input",
-    },
-    {
-      promptRef: "sofia:starter:project-plan",
-      model: "openai/gpt-4o-mini",
-      keyOfInput: ["prompt", "expandedPrompt", "requirementDocument"],
-      keyOnProject: "projectPlan",
-      rag: "sofia:starter:project-plan:rag-input",
-    },
-    {
-      promptRef: "sofia:starter:project-scope",
-      model: "openai/gpt-4o-mini",
-      keyOfInput: ["prompt", "expandedPrompt", "requirementDocument", "projectPlan"],
-      keyOnProject: "projectScope",
-      rag: "sofia:starter:project-scope:rag-input",
-    },
-    {
-      promptRef: "sofia:starter:project-architecture",
-      model: "openai/gpt-4o-mini",
-      keyOfInput: ["prompt", "expandedPrompt", "requirementDocument", "projectPlan", "projectScope"],
-      keyOnProject: "projectArchitecture",
-      rag: "sofia:starter:project-architecture:rag-input",
-    },
-  ];
-
   async getArtifactResource(
     project: StarterProject,
   ): Promise<ArtifactResource[]> {
@@ -92,15 +53,5 @@ export class StarterProjectArtifactEngineAdapter implements ArtifactEnginePort<S
     }
 
     return artifactsResourcesInProject;
-  }
-
-  async getArtifactPromptRef(): Promise<ArtifactPromptRef[]> {
-    return this._artifactsPromptRef;
-  }
-
-  getArtifactPromptRefByKeyOnProject(key: string): ArtifactPromptRef {
-    return this._artifactsPromptRef.find(
-      (artifactResource) => artifactResource.keyOnProject === key,
-    );
   }
 }

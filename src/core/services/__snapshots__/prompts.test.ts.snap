@@ -1,0 +1,865 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`prompts v1 do generation-core > ordem dos passos e entradas de cada documento 1`] = `
+[
+  [
+    "sofia:starter:expand-prompt",
+    "expandedPrompt",
+    [
+      "prompt",
+    ],
+  ],
+  [
+    "sofia:starter:requirement-document",
+    "requirementDocument",
+    [
+      "prompt",
+      "expandedPrompt",
+    ],
+  ],
+  [
+    "sofia:starter:project-plan",
+    "projectPlan",
+    [
+      "prompt",
+      "expandedPrompt",
+      "requirementDocument",
+    ],
+  ],
+  [
+    "sofia:starter:project-scope",
+    "projectScope",
+    [
+      "prompt",
+      "expandedPrompt",
+      "requirementDocument",
+      "projectPlan",
+    ],
+  ],
+  [
+    "sofia:starter:project-architecture",
+    "projectArchitecture",
+    [
+      "prompt",
+      "expandedPrompt",
+      "requirementDocument",
+      "projectPlan",
+      "projectScope",
+    ],
+  ],
+]
+`;
+
+exports[`prompts v1 do generation-core > sofia:starter:epic-map: texto do prompt e tool 1`] = `
+{
+  "prompt": "CONTEXTO
+
+COM VÁRIAS PARTES
+
+Descrição de telas de um aplicativo utilizando o seguinte contexto fornecido abaixo nas próximas mensagens.
+As telas, critérios de aceite e outros itens devem ser as mais detalhadas e sua quantidade devem estar alinhadas e fazer sentido de acordo com as funcionalidades e contexto informado.
+
+Você deve retornar os resultados no seguinte idioma: en
+
+Seja extremamente detalhado e completo em todos os campos. Preencha cada campo com profundidade máxima, use exemplos concretos, evite respostas genéricas ou ilustrativas. Quanto mais informação relevante e específica, melhor. Nao devolva objeto parcial, campos vazios, listas vazias ou apenas o titulo da secao.",
+  "tool": {
+    "description": "Gera mapeamento completo de épicos com telas e critérios de aceite. Todos os campos são obrigatórios — cada épico e tela deve ter descrição suficientemente detalhada para orientar design e desenvolvimento.",
+    "name": "generate_epic_map",
+    "parameters": {
+      "properties": {
+        "epics": {
+          "description": "Lista completa de épicos do produto. Cubra todos os módulos e áreas funcionais — não omita épicos por brevidade.",
+          "items": {
+            "properties": {
+              "description": {
+                "description": "Descrição detalhada do épico: escopo, valor de negócio, usuários envolvidos e como se integra ao produto como um todo.",
+                "type": "string",
+              },
+              "screens": {
+                "description": "Todas as telas ou módulos que compõem o épico. Inclua cada tela separadamente — não agrupe telas distintas.",
+                "items": {
+                  "properties": {
+                    "acceptance_criteria": {
+                      "description": "Critérios de aceite específicos e verificáveis para esta tela. Cada critério deve ser testável independentemente.",
+                      "items": {
+                        "description": "Critério de aceite objetivo e verificável.",
+                        "type": "string",
+                      },
+                      "type": "array",
+                    },
+                    "description": {
+                      "description": "Descrição detalhada da tela: propósito, elementos principais, ações disponíveis, estados possíveis e fluxos de navegação.",
+                      "type": "string",
+                    },
+                    "title": {
+                      "description": "Nome específico da tela ou módulo.",
+                      "type": "string",
+                    },
+                  },
+                  "required": [
+                    "title",
+                    "description",
+                    "acceptance_criteria",
+                  ],
+                  "type": "object",
+                },
+                "type": "array",
+              },
+              "title": {
+                "description": "Título do épico — específico e representativo do módulo funcional.",
+                "type": "string",
+              },
+            },
+            "required": [
+              "title",
+              "description",
+              "screens",
+            ],
+            "type": "object",
+          },
+          "type": "array",
+        },
+      },
+      "required": [
+        "epics",
+      ],
+      "type": "object",
+    },
+  },
+}
+`;
+
+exports[`prompts v1 do generation-core > sofia:starter:expand-prompt: texto do prompt e tool 1`] = `
+{
+  "prompt": "Complemente e melhore e devolva a seguinte descrição utilizando o contexto do mercado e desenvolvendo melhor itens como funcionalidades, fluxos e sugestões. Pelo menos 10 funcionalidades devem ser desenvolvidas: CONTEXTO
+
+COM VÁRIAS PARTES
+
+Você deve retornar os resultados no seguinte idioma: en
+
+Seja extremamente detalhado e completo em todos os campos. Preencha cada campo com profundidade máxima, use exemplos concretos, evite respostas genéricas ou ilustrativas. Quanto mais informação relevante e específica, melhor. Nao devolva objeto parcial, campos vazios, listas vazias ou apenas o titulo da secao.",
+  "tool": {
+    "description": "Expande e melhora uma descrição de projeto. Todos os campos são obrigatórios — preencha com profundidade máxima. Evite funcionalidades genéricas ('CRUD básico', 'tela de login') sem contexto específico do projeto.",
+    "name": "expand_project_description",
+    "parameters": {
+      "properties": {
+        "features": {
+          "description": "Lista completa de funcionalidades do sistema — mínimo de 10. Para cada uma, descreva o comportamento esperado, os casos de uso cobertos e o valor gerado ao usuário.",
+          "items": {
+            "properties": {
+              "description": {
+                "description": "Descrição detalhada: o que faz, como funciona, quem usa, quais regras de negócio se aplicam e qual valor entrega. Não use linguagem vaga.",
+                "type": "string",
+              },
+              "name": {
+                "description": "Nome específico e descritivo da funcionalidade.",
+                "type": "string",
+              },
+            },
+            "required": [
+              "name",
+              "description",
+            ],
+            "type": "object",
+          },
+          "minItems": 10,
+          "type": "array",
+        },
+        "flows": {
+          "description": "Fluxos principais do sistema descrevendo jornadas completas do usuário — do ponto de entrada ao objetivo final. Inclua variações relevantes e casos de borda.",
+          "items": {
+            "description": "Descrição completa de um fluxo: ator, ponto de partida, passos sequenciais e resultado esperado.",
+            "type": "string",
+          },
+          "type": "array",
+        },
+        "overview": {
+          "description": "Visão geral abrangente do projeto: contexto de negócio, problema que resolve, público-alvo, diferencial competitivo e valor gerado. Deve ser suficientemente detalhada para substituir um briefing verbal.",
+          "type": "string",
+        },
+        "suggestions": {
+          "description": "Sugestões adicionais de melhorias, funcionalidades complementares ou integrações que agregariam valor ao produto. Justifique cada sugestão brevemente.",
+          "items": {
+            "description": "Sugestão específica com justificativa de valor.",
+            "type": "string",
+          },
+          "type": "array",
+        },
+      },
+      "required": [
+        "overview",
+        "features",
+        "flows",
+        "suggestions",
+      ],
+      "type": "object",
+    },
+  },
+}
+`;
+
+exports[`prompts v1 do generation-core > sofia:starter:map-bdd: texto do prompt e tool 1`] = `
+{
+  "prompt": "CONTEXTO
+
+COM VÁRIAS PARTES
+Imagine que você é um arquiteto de software, usando o contexto do JSON acima, preciso dos cenários de um BDD estruturado com o máximo de detalhes que conseguir mapear utilizando o template da mensagem a seguir. 
+Você deve retornar os resultados no seguinte idioma: en
+
+Funcionalidade: <Nome da funcionalidade>
+- Para <benefício>
+- Como <papel>
+- Eu quero <comportamento>
+
+@<tag>
+<Número do Cenário> - Cenário: <Nome do cenário>
+- Dado <condição>
+- Quando <ação>
+- Então <resultado esperado>
+
+Seja extremamente detalhado e completo em todos os campos. Preencha cada campo com profundidade máxima, use exemplos concretos, evite respostas genéricas ou ilustrativas. Quanto mais informação relevante e específica, melhor. Nao devolva objeto parcial, campos vazios, listas vazias ou apenas o titulo da secao.",
+  "tool": {
+    "description": "Gera cenários BDD estruturados e completos. Cada cenário deve ser autocontido e executável — Given/When/Then devem cobrir o contexto completo sem depender de conhecimento implícito.",
+    "name": "generate_bdd_scenarios",
+    "parameters": {
+      "properties": {
+        "features": {
+          "description": "Lista de features com seus cenários BDD. Inclua todas as features relevantes — não agrupe comportamentos distintos.",
+          "items": {
+            "properties": {
+              "name": {
+                "description": "Nome da feature — descreva o comportamento de negócio, não a implementação técnica.",
+                "type": "string",
+              },
+              "scenarios": {
+                "description": "Todos os cenários da feature, incluindo o caminho feliz e os principais casos alternativos e de erro.",
+                "items": {
+                  "properties": {
+                    "given": {
+                      "description": "Pré-condições completas do cenário. Inclua todos os estados e contextos necessários para executar o teste.",
+                      "items": {
+                        "description": "Pré-condição específica e verificável.",
+                        "type": "string",
+                      },
+                      "type": "array",
+                    },
+                    "then": {
+                      "description": "Resultados esperados verificáveis. Cada item deve ser assertivo e mensurável.",
+                      "items": {
+                        "description": "Resultado esperado específico e verificável.",
+                        "type": "string",
+                      },
+                      "type": "array",
+                    },
+                    "title": {
+                      "description": "Título do cenário — deve identificar claramente o comportamento testado.",
+                      "type": "string",
+                    },
+                    "when": {
+                      "description": "Ações executadas no cenário. Descreva cada ação de forma atômica e sequencial.",
+                      "items": {
+                        "description": "Ação específica executada pelo ator.",
+                        "type": "string",
+                      },
+                      "type": "array",
+                    },
+                  },
+                  "required": [
+                    "title",
+                    "given",
+                    "when",
+                    "then",
+                  ],
+                  "type": "object",
+                },
+                "type": "array",
+              },
+            },
+            "required": [
+              "name",
+              "scenarios",
+            ],
+            "type": "object",
+          },
+          "type": "array",
+        },
+      },
+      "required": [
+        "features",
+      ],
+      "type": "object",
+    },
+  },
+}
+`;
+
+exports[`prompts v1 do generation-core > sofia:starter:project-architecture: texto do prompt e tool 1`] = `
+{
+  "prompt": "CONTEXTO
+
+COM VÁRIAS PARTES
+Você é um engenheiro de software encarregado de desenvolver um novo sistema. Sua tarefa é elaborar um Documento de Arquitetura de Software com base no contexto fornecido acima. Irei adicionar cada etapa em uma mensagem diferente, quero me responda seguindo os templates que vou adicionar em cada mensagem. Você deve retornar os resultados no seguinte idioma: en
+
+1. Introdução
+[Descrição da aplicação e propósito do documento]
+
+2. Visão Geral da Arquitetura
+[Explicação da arquitetura geral do sistema]
+
+3. Diagrama de Componentes
+[Explicações sobre os componentes do sistema e suas interações]
+
+4. Interface do Usuário (User Interface - UI)
+* Descrição:
+[Explicação da camada de apresentação do sistema]
+* Tecnologias:
+[Tecnologias utilizadas na interface do usuário]
+* Funcionalidades:
+[Principais funcionalidades e interações da interface do usuário]
+
+5. Controladores (Controllers)
+* Descrição: 
+[Explicação da camada de controle e gerenciamento das requisições]
+* Tecnologias:
+[Tecnologias utilizadas nos controladores]
+* Funcionalidades: 
+[Principais funcionalidades dos controladores]
+
+6. Serviços (Services)
+* Descrição:
+[Explicação da camada de serviços e lógica de negócio]
+* Tecnologias:
+[Tecnologias utilizadas nos serviços]
+* Funcionalidades:
+[Principais funcionalidades dos serviços]
+
+7. Banco de Dados (Database)
+* Descrição:
+[Explicação da camada de persistência de dados]
+* Tecnologias: 
+[Tecnologias utilizadas no banco de dados]
+* Funcionalidades:
+[Principais funcionalidades de armazenamento e consulta de dados]
+
+8. Visão de Implantação
+[Descrição da estratégia de implantação do sistema]
+
+Seja extremamente detalhado e completo em todos os campos. Preencha cada campo com profundidade máxima, use exemplos concretos, evite respostas genéricas ou ilustrativas. Quanto mais informação relevante e específica, melhor. Nao devolva objeto parcial, campos vazios, listas vazias ou apenas o titulo da secao.",
+  "tool": {
+    "description": "Gera seção completa do documento de arquitetura de software. Todos os campos são obrigatórios — as decisões arquiteturais devem ser justificadas e os componentes descritos com responsabilidades claras.",
+    "name": "generate_architecture_section",
+    "parameters": {
+      "properties": {
+        "components": {
+          "description": "Todos os componentes da arquitetura. Inclua cada componente separadamente — não agrupe responsabilidades distintas.",
+          "items": {
+            "properties": {
+              "description": {
+                "description": "Responsabilidade detalhada do componente: o que faz, o que não faz, com quem se comunica e quais contratos expõe.",
+                "type": "string",
+              },
+              "name": {
+                "description": "Nome específico do componente.",
+                "type": "string",
+              },
+              "technology": {
+                "description": "Tecnologia, framework ou linguagem utilizada — seja específico (ex: 'Node.js 20 com Fastify', não apenas 'backend').",
+                "type": "string",
+              },
+            },
+            "required": [
+              "name",
+              "description",
+              "technology",
+            ],
+            "type": "object",
+          },
+          "type": "array",
+        },
+        "content": {
+          "description": "Descrição completa da arquitetura: visão geral do sistema, padrões adotados, estrutura de camadas, estratégia de comunicação entre componentes e considerações de escalabilidade e segurança.",
+          "type": "string",
+        },
+        "decisions": {
+          "description": "Todas as decisões arquiteturais relevantes com justificativa. Inclua alternativas consideradas e motivo da escolha adotada.",
+          "items": {
+            "description": "Decisão arquitetural com contexto, alternativas e justificativa.",
+            "type": "string",
+          },
+          "type": "array",
+        },
+        "section_title": {
+          "description": "Título da seção de arquitetura.",
+          "type": "string",
+        },
+      },
+      "required": [
+        "section_title",
+        "content",
+        "components",
+        "decisions",
+      ],
+      "type": "object",
+    },
+  },
+}
+`;
+
+exports[`prompts v1 do generation-core > sofia:starter:project-plan: texto do prompt e tool 1`] = `
+{
+  "prompt": "CONTEXTO
+
+COM VÁRIAS PARTES
+Você é um engenheiro de software encarregado de desenvolver um novo sistema. Sua tarefa é elaborar um Plano de Projeto com base no contexto fornecido acima. Irei adicionar cada etapa em uma mensagem diferente, quero me Você deve retornar os resultados no seguinte idioma: en
+
+1. Objetivos do Projeto:
+[...]
+
+2. Escopo do Projeto:
+[...]
+
+3. Cronograma:
+[em tabelas]
+[...]
+
+4. Recursos Necessários:
+[...]
+
+5. Orçamento:
+[...]
+
+6. Riscos:
+[...]
+
+7. Comunicação:
+[...]
+
+8. Qualidade:
+[...]
+
+9. Stakeholders (Partes Interessadas):
+[...]
+
+10. Gerenciamento de Mudanças:
+[...]
+
+Seja extremamente detalhado e completo em todos os campos. Preencha cada campo com profundidade máxima, use exemplos concretos, evite respostas genéricas ou ilustrativas. Quanto mais informação relevante e específica, melhor. Nao devolva objeto parcial, campos vazios, listas vazias ou apenas o titulo da secao.",
+  "tool": {
+    "description": "Gera seção completa do plano de projeto. Todos os campos são obrigatórios — o plano deve ser suficientemente detalhado para orientar a execução sem necessidade de refinamento adicional.",
+    "name": "generate_project_plan_section",
+    "parameters": {
+      "properties": {
+        "content": {
+          "description": "Descrição completa do plano: abordagem de execução, metodologia, estratégia de riscos, dependências críticas e critérios de sucesso da fase.",
+          "type": "string",
+        },
+        "deliverables": {
+          "description": "Todas as entregas esperadas do projeto — artefatos, documentos, funcionalidades ou sistemas que serão produzidos.",
+          "items": {
+            "description": "Entregável específico com critério de conclusão implícito ou explícito.",
+            "type": "string",
+          },
+          "type": "array",
+        },
+        "milestones": {
+          "description": "Marcos e pontos de verificação do projeto. Inclua marcos de negócio e técnicos — datas ou condições de conclusão devem ser inferíveis do contexto.",
+          "items": {
+            "description": "Marco específico com critério de atingimento claro.",
+            "type": "string",
+          },
+          "type": "array",
+        },
+        "section_title": {
+          "description": "Título da seção do plano.",
+          "type": "string",
+        },
+        "tasks": {
+          "description": "Lista detalhada de todas as tarefas do projeto. Cada tarefa deve ser granular o suficiente para ser estimada e atribuída individualmente.",
+          "items": {
+            "description": "Tarefa específica com contexto suficiente para execução — inclua entregável esperado quando relevante.",
+            "type": "string",
+          },
+          "type": "array",
+        },
+      },
+      "required": [
+        "section_title",
+        "content",
+        "tasks",
+        "deliverables",
+        "milestones",
+      ],
+      "type": "object",
+    },
+  },
+}
+`;
+
+exports[`prompts v1 do generation-core > sofia:starter:project-scope: texto do prompt e tool 1`] = `
+{
+  "prompt": "CONTEXTO
+
+COM VÁRIAS PARTES
+Você é um engenheiro de software encarregado de desenvolver um novo sistema. Sua tarefa é elaborar um Documento de Escopo do Projeto com base no contexto fornecido acima. Irei adicionar cada etapa em uma mensagem diferente, quero me Você deve retornar os resultados no seguinte idioma: en
+
+1. Descrição do Projeto:
+[...]
+
+2. Declaração do Escopo:
+[...]
+
+3. Critérios de Aceitação:
+[...]
+
+4. Limites do Projeto:
+[...]
+
+5. Entregas:
+[em tabelas]
+[...]
+
+6. Restrições e Assunções:
+[...]
+
+7. Estrutura Analítica do Projeto (EAP):
+[...]
+
+Seja extremamente detalhado e completo em todos os campos. Preencha cada campo com profundidade máxima, use exemplos concretos, evite respostas genéricas ou ilustrativas. Quanto mais informação relevante e específica, melhor. Nao devolva objeto parcial, campos vazios, listas vazias ou apenas o titulo da secao.",
+  "tool": {
+    "description": "Gera seção completa do documento de escopo do projeto. Todos os campos são obrigatórios — o documento deve ser suficientemente detalhado para alinhar todas as partes envolvidas sem ambiguidade.",
+    "name": "generate_project_scope_section",
+    "parameters": {
+      "properties": {
+        "assumptions": {
+          "description": "Todas as premissas, dependências externas e restrições do projeto. Inclua premissas técnicas, de negócio, de recursos e de prazo.",
+          "items": {
+            "description": "Premissa ou restrição específica com impacto no projeto.",
+            "type": "string",
+          },
+          "type": "array",
+        },
+        "content": {
+          "description": "Descrição completa e detalhada do escopo: contexto do projeto, objetivos gerais, abordagem adotada e critérios de sucesso. Deve ser suficientemente rica para orientar decisões de projeto.",
+          "type": "string",
+        },
+        "in_scope": {
+          "description": "Todos os itens explicitamente incluídos no escopo. Seja específico — evite itens genéricos que gerem dupla interpretação.",
+          "items": {
+            "description": "Item de escopo específico e verificável.",
+            "type": "string",
+          },
+          "type": "array",
+        },
+        "out_of_scope": {
+          "description": "Todos os itens explicitamente excluídos do escopo. Inclua tudo que possa ser assumido como incluído mas não está — previne mal-entendidos futuros.",
+          "items": {
+            "description": "Item fora do escopo com justificativa brevemente integrada.",
+            "type": "string",
+          },
+          "type": "array",
+        },
+        "section_title": {
+          "description": "Título da seção de escopo — representativo do conteúdo gerado.",
+          "type": "string",
+        },
+      },
+      "required": [
+        "section_title",
+        "content",
+        "in_scope",
+        "out_of_scope",
+        "assumptions",
+      ],
+      "type": "object",
+    },
+  },
+}
+`;
+
+exports[`prompts v1 do generation-core > sofia:starter:requirement-document: texto do prompt e tool 1`] = `
+{
+  "prompt": "CONTEXTO
+
+COM VÁRIAS PARTES \\nVocê é um engenheiro de software encarregado de desenvolver um novo sistema. Sua tarefa é elaborar o documento de requisitos funcionais e não funcionais para este sistema. Não quero nada ilustrativo, quero o documento para um projeto real. Irei adicionar cada etapa em uma mensagem diferente, quero me Você deve retornar os resultados no seguinte idioma: en
+
+1. Requisitos Funcionais:
+[...]
+
+2. Requisitos Não Funcionais:
+[...]
+
+3. Requisitos de interface:
+[...]
+
+4. Atributos de qualidade
+[...]
+
+5. Restrições
+[...]
+
+Seja extremamente detalhado e completo em todos os campos. Preencha cada campo com profundidade máxima, use exemplos concretos, evite respostas genéricas ou ilustrativas. Quanto mais informação relevante e específica, melhor. Nao devolva objeto parcial, campos vazios, listas vazias ou apenas o titulo da secao.",
+  "tool": {
+    "description": "Gera seção completa do documento de requisitos funcionais e não funcionais. Todos os campos são obrigatórios — cada requisito deve ser único, específico, verificável e livre de ambiguidade.",
+    "name": "generate_requirements_section",
+    "parameters": {
+      "properties": {
+        "functional_requirements": {
+          "description": "Lista completa de requisitos funcionais. Cubra todas as funcionalidades do sistema — não omita requisitos por considerar óbvios.",
+          "items": {
+            "properties": {
+              "description": {
+                "description": "Descrição detalhada e completa do requisito funcional: comportamento esperado do sistema, regras de negócio aplicáveis, entradas e saídas envolvidas.",
+                "type": "string",
+              },
+              "id": {
+                "description": "Identificador único no formato RF-N (ex: RF-1, RF-2).",
+                "type": "string",
+              },
+              "priority": {
+                "description": "Prioridade do requisito para o produto.",
+                "enum": [
+                  "alta",
+                  "média",
+                  "baixa",
+                ],
+                "type": "string",
+              },
+            },
+            "required": [
+              "id",
+              "description",
+              "priority",
+            ],
+            "type": "object",
+          },
+          "type": "array",
+        },
+        "non_functional_requirements": {
+          "description": "Lista completa de requisitos não funcionais. Inclua requisitos de performance, segurança, usabilidade, disponibilidade, manutenibilidade e conformidade.",
+          "items": {
+            "properties": {
+              "category": {
+                "description": "Categoria do requisito — seja específico (ex: 'performance', 'segurança', 'usabilidade', 'disponibilidade', 'conformidade', 'manutenibilidade').",
+                "type": "string",
+              },
+              "description": {
+                "description": "Descrição detalhada do requisito não funcional com métricas ou critérios de aceitação quando aplicável (ex: 'tempo de resposta inferior a 200ms para 95% das requisições').",
+                "type": "string",
+              },
+              "id": {
+                "description": "Identificador único no formato RNF-N (ex: RNF-1, RNF-2).",
+                "type": "string",
+              },
+            },
+            "required": [
+              "id",
+              "description",
+              "category",
+            ],
+            "type": "object",
+          },
+          "type": "array",
+        },
+        "section_title": {
+          "description": "Título da seção de requisitos.",
+          "type": "string",
+        },
+      },
+      "required": [
+        "section_title",
+        "functional_requirements",
+        "non_functional_requirements",
+      ],
+      "type": "object",
+    },
+  },
+}
+`;
+
+exports[`prompts v1 do generation-core > sofia:starter:user-stories: texto do prompt e tool 1`] = `
+{
+  "prompt": "Você é um especialista em engenharia ágil e product management. Sua tarefa é escrever user stories detalhadas e bem estruturadas com base na descrição do épico fornecida. As user stories devem ser claras, orientadas ao valor para o usuário e com critérios de aceitação objetivos. Você deve retornar os resultados no seguinte idioma: en
+
+Com base na descrição do épico abaixo, escreva as **User Stories** detalhadas:
+
+CONTEXTO
+
+COM VÁRIAS PARTES
+
+---
+
+Para cada user story, siga o formato:
+
+## US-[N]: [Título da User Story]
+
+**Como** [tipo de usuário],
+**Quero** [ação ou funcionalidade],
+**Para que** [benefício ou valor gerado].
+
+### Critérios de Aceitação
+- [ ] [Critério 1]
+- [ ] [Critério 2]
+- [ ] [Critério N]
+
+### Notas Técnicas
+[Observações técnicas relevantes para o desenvolvimento]
+
+### Dependências
+[Outras user stories ou sistemas dos quais esta depende]
+
+Escreva todas as user stories necessárias para cobrir completamente o épico.
+
+Seja extremamente detalhado e completo em todos os campos. Preencha cada campo com profundidade máxima, use exemplos concretos, evite respostas genéricas ou ilustrativas. Quanto mais informação relevante e específica, melhor. Nao devolva objeto parcial, campos vazios, listas vazias ou apenas o titulo da secao.",
+  "tool": {
+    "description": "Gera user stories detalhadas e estruturadas para um épico. Todas as histórias devem ser completas e implementáveis — critérios de aceite devem ser verificáveis e suficientemente granulares.",
+    "name": "generate_user_stories",
+    "parameters": {
+      "properties": {
+        "stories": {
+          "description": "Lista completa de user stories do épico. Inclua todas as histórias necessárias para cobrir o escopo — não agrupe funcionalidades distintas em uma única história.",
+          "items": {
+            "properties": {
+              "acceptance_criteria": {
+                "description": "Critérios de aceite detalhados e verificáveis. Cada critério deve ser testável independentemente — use o formato 'Dado X, quando Y, então Z' ou afirmações objetivas.",
+                "items": {
+                  "description": "Critério de aceite verificável e não ambíguo.",
+                  "type": "string",
+                },
+                "type": "array",
+              },
+              "as_user": {
+                "description": "Tipo de usuário ou papel que realiza a ação — seja específico (ex: 'administrador do sistema', não apenas 'usuário').",
+                "type": "string",
+              },
+              "dependencies": {
+                "description": "Dependências com outras user stories, épicos, sistemas externos ou pré-requisitos técnicos. Use 'Nenhuma' se não houver.",
+                "type": "string",
+              },
+              "id": {
+                "description": "Identificador único no formato US-N (ex: US-1, US-2).",
+                "type": "string",
+              },
+              "so_that": {
+                "description": "Benefício ou valor gerado pela funcionalidade — deve justificar claramente a necessidade da história.",
+                "type": "string",
+              },
+              "technical_notes": {
+                "description": "Notas técnicas relevantes para implementação: restrições, padrões a seguir, integrações necessárias, pontos de atenção de segurança ou performance.",
+                "type": "string",
+              },
+              "title": {
+                "description": "Título descritivo que resume a intenção da história.",
+                "type": "string",
+              },
+              "want": {
+                "description": "Ação ou funcionalidade desejada — descrita de forma concreta e sem ambiguidade.",
+                "type": "string",
+              },
+            },
+            "required": [
+              "id",
+              "title",
+              "as_user",
+              "want",
+              "so_that",
+              "acceptance_criteria",
+              "technical_notes",
+              "dependencies",
+            ],
+            "type": "object",
+          },
+          "type": "array",
+        },
+      },
+      "required": [
+        "stories",
+      ],
+      "type": "object",
+    },
+  },
+}
+`;
+
+exports[`prompts v1 do generation-core > tools finais de épicos e histórias 1`] = `
+{
+  "description": "Criação de épicos",
+  "name": "create_epics",
+  "parameters": {
+    "properties": {
+      "epics": {
+        "items": {
+          "properties": {
+            "description": {
+              "type": "string",
+            },
+            "features": {
+              "items": {
+                "type": "string",
+              },
+              "type": "array",
+            },
+            "name": {
+              "type": "string",
+            },
+          },
+          "required": [
+            "name",
+            "description",
+            "features",
+          ],
+          "type": "object",
+        },
+        "type": "array",
+      },
+    },
+    "required": [
+      "epics",
+    ],
+    "type": "object",
+  },
+}
+`;
+
+exports[`prompts v1 do generation-core > tools finais de épicos e histórias 2`] = `
+{
+  "description": "Criação de histórias de usuário",
+  "name": "create_user_stories",
+  "parameters": {
+    "properties": {
+      "user_stories": {
+        "items": {
+          "properties": {
+            "acceptanceCriteria": {
+              "type": "string",
+            },
+            "description": {
+              "type": "string",
+            },
+            "subtasks": {
+              "items": {
+                "type": "string",
+              },
+              "type": "array",
+            },
+            "title": {
+              "type": "string",
+            },
+          },
+          "required": [
+            "title",
+            "description",
+            "acceptanceCriteria",
+            "subtasks",
+          ],
+          "type": "object",
+        },
+        "type": "array",
+      },
+    },
+    "required": [
+      "user_stories",
+    ],
+    "type": "object",
+  },
+}
+`;
