@@ -46,7 +46,7 @@ function createMainWindow() {
   mainWindow = new BrowserWindow({
     // macOS mantém os botões nativos sobre a lateral; nos demais, o app desenha os seus.
     ...(process.platform === "darwin"
-      ? { titleBarStyle: "hiddenInset" as const, trafficLightPosition: { x: 20, y: 25 } }
+      ? { titleBarStyle: "hiddenInset" as const, trafficLightPosition: { x: 15, y: 20 } }
       : { titleBarStyle: "hidden" as const }),
     width: 1280,
     height: 800,
