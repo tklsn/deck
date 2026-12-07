@@ -20,13 +20,13 @@ import { Icon } from "@iconify/vue";
 import { computed } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import MarkdownRenderer from "@/components/MarkdownRenderer.vue";
-import { useLiveQuery } from "../../../../core/composables/useLiveQuery";
+import { useLiveQuery } from "@/core/composables/useLiveQuery";
 import type {
   StarterProjectEpicRecord,
   StarterProjectEpicStatusRecord,
-} from "../../../../core/database/StarterProjectDB";
-import { starterProjectDB } from "../../../../core/database/StarterProjectDB";
-import { StarterProjectService } from "../../../../core/services/starter_project";
+} from "@/core/database/StarterProjectDB";
+import { starterProjectDB } from "@/core/database/StarterProjectDB";
+import { StarterProjectService } from "@/core/services/starter_project";
 
 const route = useRoute();
 const router = useRouter();
