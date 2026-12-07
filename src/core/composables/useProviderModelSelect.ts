@@ -1,71 +1,40 @@
 import { ref, watch, type Ref } from "vue";
 import { ExternalLLMModelsAdapter } from "../adapters/LLMsManagement/ExternalLLMModelsAdapter";
 import { LocalLLMModelsAdapter } from "../adapters/LLMsManagement/LocalLLMModelsAdapter";
+import {
+  PROVIDERS,
+  PROVIDER_IDS,
+  isLocal,
+  type ProviderId,
+} from "../adapters/LLMsManagement/providers";
 import type { LocalLLMModel } from "../ports/UtilsAndLLMs/LocalLLMModelsPort";
-import type { ExternalLLMProvider } from "../adapters/LLMsManagement/externalLLMDefaults";
-import { getApiKey } from "../services/provider_settings";
+import { getApiKey, getBaseUrl } from "../services/provider_settings";
 
-export type ProviderValue =
-  | "ollama"
-  | "lmstudio"
-  | "openai"
-  | "anthropic"
-  | "openrouter";
+export type ProviderValue = ProviderId;
 
 export interface ProviderEntry {
   value: ProviderValue;
   label: string;
   enabled: boolean;
   icon: string;
+  local: boolean;
 }
 
-const DEFAULT_PROVIDERS: ProviderEntry[] = [
-  {
-    value: "ollama",
-    label: "Ollama",
-    enabled: false,
-    icon: "https://ollama.com/public/icon-16x16.png",
-  },
-  {
-    value: "lmstudio",
-    label: "LM Studio",
-    enabled: false,
-    icon: "https://lmstudio.ai/favicon.ico",
-  },
-  {
-    value: "openai",
-    label: "OpenAI",
-    enabled: false,
-    icon: "https://openai.com/favicon.ico",
-  },
-  {
-    value: "anthropic",
-    label: "Anthropic",
-    enabled: false,
-    icon: "https://www.anthropic.com/favicon.ico",
-  },
-  {
-    value: "openrouter",
-    label: "OpenRouter",
-    enabled: false,
-    icon: "https://openrouter.ai/favicon.ico",
-  },
+// Na lista: primeiro os que rodam na máquina, depois os da nuvem, e o endpoint custom por último.
+const LOCAL_IDS = PROVIDER_IDS.filter(isLocal);
+const ORDER: ProviderId[] = [
+  ...LOCAL_IDS,
+  ...PROVIDER_IDS.filter((id) => !isLocal(id) && id !== "custom"),
+  "custom",
 ];
 
-type SupportedExternalProvider = Extract<
-  ProviderValue,
-  "openai" | "anthropic" | "openrouter"
->;
-
-const EXTERNAL: SupportedExternalProvider[] = [
-  "openai",
-  "anthropic",
-  "openrouter",
-];
-
-function isExternal(p: ProviderValue): p is SupportedExternalProvider {
-  return (EXTERNAL as readonly string[]).includes(p);
-}
+const DEFAULT_PROVIDERS: ProviderEntry[] = ORDER.map((id) => ({
+  value: id,
+  label: PROVIDERS[id].label,
+  enabled: false,
+  icon: PROVIDERS[id].icon,
+  local: isLocal(id),
+}));
 
 export interface UseProviderModelSelectOptions {
   provider: Ref<ProviderValue | undefined | "">;
@@ -83,14 +52,18 @@ export function useProviderModelSelect(opts: UseProviderModelSelectOptions) {
   const apiKeyMissing = ref(false);
   let suppressWatch = false;
 
-  async function tryListLocal(
-    p: "ollama" | "lmstudio",
-  ): Promise<LocalLLMModel[] | null> {
+  async function tryListLocal(p: ProviderId): Promise<LocalLLMModel[] | null> {
     try {
-      return await new LocalLLMModelsAdapter({ provider: p }).listModels();
+      return await new LocalLLMModelsAdapter({ provider: p, baseURL: getBaseUrl(p) }).listModels();
     } catch {
       return null;
     }
+  }
+
+  /** Nuvem: precisa da chave. Custom: precisa da URL; a chave é opcional. */
+  function isConfigured(p: ProviderId): boolean {
+    if (p === "custom") return getBaseUrl(p) !== null;
+    return getApiKey(p) !== null;
   }
 
   function findEntry(v: ProviderValue): ProviderEntry {
@@ -103,21 +76,22 @@ export function useProviderModelSelect(opts: UseProviderModelSelectOptions) {
     availableModels.value = [];
     opts.setModel("");
     try {
-      if (isExternal(p)) {
-        const apiKey = getApiKey(p);
-        if (!apiKey) {
+      if (!isLocal(p)) {
+        if (!isConfigured(p)) {
           apiKeyMissing.value = true;
           return;
         }
         const models = await new ExternalLLMModelsAdapter(
-          p as ExternalLLMProvider,
-          apiKey,
+          p,
+          getApiKey(p) ?? "",
+          getBaseUrl(p),
         ).listModels();
         availableModels.value = models;
         if (models.length > 0) opts.setModel(models[0]!.id);
       } else {
         const models = await new LocalLLMModelsAdapter({
           provider: p,
+          baseURL: getBaseUrl(p),
         }).listModels();
         availableModels.value = models;
         if (models.length > 0) opts.setModel(models[0]!.id);
@@ -138,14 +112,11 @@ export function useProviderModelSelect(opts: UseProviderModelSelectOptions) {
     availableModels.value = [];
     apiKeyMissing.value = false;
     try {
-      const [ollamaModels, lmstudioModels] = await Promise.all([
-        tryListLocal("ollama"),
-        tryListLocal("lmstudio"),
-      ]);
-      findEntry("ollama").enabled = ollamaModels !== null;
-      findEntry("lmstudio").enabled = lmstudioModels !== null;
-      for (const ext of EXTERNAL) {
-        findEntry(ext).enabled = getApiKey(ext) !== null;
+      const localModels = new Map(
+        await Promise.all(LOCAL_IDS.map(async (id) => [id, await tryListLocal(id)] as const)),
+      );
+      for (const entry of providers.value) {
+        entry.enabled = entry.local ? localModels.get(entry.value) != null : isConfigured(entry.value);
       }
 
       const currentValue = (opts.provider.value ?? undefined) as
@@ -159,12 +130,7 @@ export function useProviderModelSelect(opts: UseProviderModelSelectOptions) {
 
       opts.setProvider(target);
 
-      const cached =
-        target === "ollama"
-          ? ollamaModels
-          : target === "lmstudio"
-            ? lmstudioModels
-            : null;
+      const cached = localModels.get(target) ?? null;
 
       if (cached !== null) {
         availableModels.value = cached;

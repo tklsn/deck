@@ -2,260 +2,338 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
+  PROVIDERS,
+  PROVIDER_IDS,
+  isLocal,
+  type ProviderId,
+} from "@/core/adapters/LLMsManagement/providers";
+import {
   getApiKey,
+  getBaseUrl,
   removeApiKey,
   setApiKey,
+  setBaseUrl,
 } from "@/core/services/provider_settings";
 import { Icon } from "@iconify/vue";
-import { onMounted, ref } from "vue";
+import { computed, onMounted, ref } from "vue";
 
-interface ProviderEntry {
-  id: string;
-  label: string;
-  description: string;
-  placeholder: string;
-  keyPrefix: string;
-  accent: string;
-  accentBg: string;
-  accentBorder: string;
-  icon: string;
-  models: string[];
+interface KeyEntry {
+  id: ProviderId;
   configured: boolean;
   inputValue: string;
   showKey: boolean;
   saved: boolean;
 }
 
-const providers = ref<ProviderEntry[]>([
-  {
-    id: "openai",
-    label: "OpenAI",
-    description: "Conecte sua conta OpenAI para usar GPT-4o e demais modelos.",
-    placeholder: "sk-proj-...",
-    keyPrefix: "sk-",
-    accent: "text-emerald-500",
-    accentBg: "bg-emerald-500/8 dark:bg-emerald-500/10",
-    accentBorder: "border-emerald-500/25",
-    icon: "simple-icons:openai",
-    models: ["GPT-4o", "GPT-4o mini", "o1", "o3-mini"],
-    configured: false,
-    inputValue: "",
-    showKey: false,
-    saved: false,
-  },
-  {
-    id: "anthropic",
-    label: "Anthropic",
-    description: "Acesse Claude Sonnet, Haiku e demais modelos Anthropic.",
-    placeholder: "sk-ant-api03-...",
-    keyPrefix: "sk-ant-",
-    accent: "text-orange-500",
-    accentBg: "bg-orange-500/8 dark:bg-orange-500/10",
-    accentBorder: "border-orange-500/25",
-    icon: "simple-icons:anthropic",
-    models: ["Claude Sonnet 4.5", "Claude Haiku 4.5", "Claude Opus 4"],
-    configured: false,
-    inputValue: "",
-    showKey: false,
-    saved: false,
-  },
-  {
-    id: "openrouter",
-    label: "OpenRouter",
-    description:
-      "Acesse centenas de modelos (Claude, GPT, Llama, etc.) com uma única chave.",
-    placeholder: "sk-or-v1-...",
-    keyPrefix: "sk-or-",
-    accent: "text-sky-500",
-    accentBg: "bg-sky-500/8 dark:bg-sky-500/10",
-    accentBorder: "border-sky-500/25",
-    icon: "simple-icons:openrouter",
-    models: ["Claude Sonnet 4.5", "GPT-5", "Llama 4", "+300 modelos"],
-    configured: false,
-    inputValue: "",
-    showKey: false,
-    saved: false,
-  },
-]);
+interface UrlEntry {
+  id: ProviderId;
+  inputValue: string;
+  saved: boolean;
+  error: string;
+}
 
-const configuredCount = () => providers.value.filter((p) => p.configured).length;
+const CLOUD_IDS = PROVIDER_IDS.filter((id) => !isLocal(id) && id !== "custom");
+const LOCAL_IDS = PROVIDER_IDS.filter(isLocal);
+
+const keys = ref<KeyEntry[]>(
+  [...CLOUD_IDS, "custom" as const].map((id) => ({
+    id,
+    configured: false,
+    inputValue: "",
+    showKey: false,
+    saved: false,
+  })),
+);
+const cloud = computed(() => keys.value.filter((k) => k.id !== "custom"));
+const customKey = computed(() => keys.value.find((k) => k.id === "custom")!);
+
+const urls = ref<UrlEntry[]>(
+  [...LOCAL_IDS, "custom" as const].map((id) => ({ id, inputValue: "", saved: false, error: "" })),
+);
+const localUrls = computed(() => urls.value.filter((u) => u.id !== "custom"));
+const customUrl = computed(() => urls.value.find((u) => u.id === "custom")!);
+
+const configuredCount = computed(() => cloud.value.filter((p) => p.configured).length);
 
 onMounted(() => {
-  for (const p of providers.value) {
-    p.configured = getApiKey(p.id) !== null;
-  }
+  for (const k of keys.value) k.configured = getApiKey(k.id) !== null;
+  for (const u of urls.value) u.inputValue = getBaseUrl(u.id) ?? "";
 });
 
-async function save(p: ProviderEntry) {
-  const key = p.inputValue.trim();
+function flashSaved(entry: { saved: boolean }) {
+  entry.saved = true;
+  setTimeout(() => (entry.saved = false), 2000);
+}
+
+async function saveKey(k: KeyEntry) {
+  const key = k.inputValue.trim();
   if (!key) return;
-  await setApiKey(p.id, key);
-  p.configured = true;
-  p.inputValue = "";
-  p.showKey = false;
-  p.saved = true;
-  setTimeout(() => (p.saved = false), 2000);
+  await setApiKey(k.id, key);
+  k.configured = true;
+  k.inputValue = "";
+  k.showKey = false;
+  flashSaved(k);
 }
 
-async function remove(p: ProviderEntry) {
-  await removeApiKey(p.id);
-  p.configured = false;
-  p.inputValue = "";
-  p.showKey = false;
+async function removeKey(k: KeyEntry) {
+  await removeApiKey(k.id);
+  k.configured = false;
+  k.inputValue = "";
+  k.showKey = false;
 }
 
-function maskedPreview(id: string): string {
+function saveUrl(u: UrlEntry) {
+  const value = u.inputValue.trim();
+  u.error = "";
+  if (value) {
+    try {
+      const parsed = new URL(value);
+      if (parsed.protocol !== "http:" && parsed.protocol !== "https:") throw new Error();
+    } catch {
+      u.error = "Use uma URL completa, começando com http:// ou https://.";
+      return;
+    }
+  }
+  setBaseUrl(u.id, value);
+  flashSaved(u);
+}
+
+function maskedPreview(id: ProviderId): string {
   const key = getApiKey(id);
   if (!key) return "";
-  const visible = key.slice(0, 8);
-  return visible + "••••••••••••••••";
+  return key.slice(0, 8) + "••••••••••••••••";
 }
 </script>
 
 <template>
-  <main class="min-h-full p-6 lg:p-8 w-full">
-    <div class="max-w-2xl mx-auto flex flex-col gap-8">
-
+  <main class="min-h-full w-full p-6 lg:p-8">
+    <div class="mx-auto flex max-w-2xl flex-col gap-8">
       <!-- Header -->
-      <div class="flex items-start justify-between">
+      <div class="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <div class="flex items-center gap-2.5 mb-1">
-            <div class="p-1.5 rounded-lg bg-muted">
-              <Icon icon="lucide:key-round" class="h-4 w-4 text-muted-foreground" />
+          <div class="mb-1 flex items-center gap-2.5">
+            <div class="bg-muted rounded-lg p-1.5">
+              <Icon icon="lucide:key-round" class="text-muted-foreground h-4 w-4" />
             </div>
-            <h1 class="text-lg font-semibold tracking-tight">Chaves de API</h1>
+            <h1 class="text-lg font-semibold tracking-tight">Provedores de IA</h1>
           </div>
-          <p class="text-sm text-muted-foreground ml-0.5">
-            Configure suas credenciais para provedores externos de IA.
+          <p class="text-muted-foreground ml-0.5 text-sm">
+            Chaves dos provedores na nuvem e endereços dos servidores na sua máquina.
           </p>
         </div>
-        <div class="flex items-center gap-1.5 text-xs text-muted-foreground bg-muted px-2.5 py-1.5 rounded-md">
-          <span class="h-1.5 w-1.5 rounded-full"
-            :class="configuredCount() > 0 ? 'bg-emerald-500' : 'bg-muted-foreground/40'"
+        <div class="text-muted-foreground bg-muted flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs">
+          <span
+            class="h-1.5 w-1.5 rounded-full"
+            :class="configuredCount > 0 ? 'bg-primary' : 'bg-muted-foreground/40'"
           />
-          {{ configuredCount() }}/{{ providers.length }} configurados
+          {{ configuredCount }}/{{ cloud.length }} com chave
         </div>
       </div>
 
-      <!-- Provider cards -->
-      <div class="flex flex-col gap-3">
+      <!-- Nuvem -->
+      <section class="flex flex-col gap-3" aria-labelledby="cloud-title">
+        <h2 id="cloud-title" class="text-sm font-semibold">Na nuvem</h2>
         <div
-          v-for="p in providers"
+          v-for="p in cloud"
           :key="p.id"
-          class="rounded-xl border bg-card transition-all duration-200"
-          :class="p.configured ? [p.accentBorder] : 'border-border'"
+          class="bg-card rounded-xl border transition-colors duration-200"
+          :class="p.configured ? 'border-primary/30' : 'border-border'"
         >
-          <!-- Card header -->
-          <div
-            class="flex items-center justify-between px-5 py-4 rounded-t-xl"
-            :class="p.configured ? p.accentBg : ''"
-          >
-            <div class="flex items-center gap-3">
-              <!-- Status dot + icon -->
-              <div class="relative">
-                <div class="p-2 rounded-lg bg-background border border-border/60 shadow-xs">
-                  <Icon :icon="p.icon" class="h-4 w-4" :class="p.configured ? p.accent : 'text-muted-foreground'" />
-                </div>
-                <span
-                  class="absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full border-2 border-card transition-colors duration-300"
-                  :class="p.configured ? 'bg-emerald-500' : 'bg-muted-foreground/30'"
+          <div class="flex items-center justify-between gap-3 px-5 py-4">
+            <div class="flex min-w-0 items-center gap-3">
+              <div class="bg-background border-border/60 rounded-lg border p-2 shadow-xs">
+                <Icon
+                  :icon="PROVIDERS[p.id].icon"
+                  class="h-4 w-4"
+                  :class="p.configured ? 'text-foreground' : 'text-muted-foreground'"
+                  aria-hidden="true"
                 />
               </div>
-
-              <div>
+              <div class="min-w-0">
                 <div class="flex items-center gap-2">
-                  <span class="text-sm font-medium">{{ p.label }}</span>
+                  <span class="text-sm font-medium">{{ PROVIDERS[p.id].label }}</span>
                   <span
                     v-if="p.configured"
-                    class="inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded-full"
-                    :class="[p.accentBg, p.accent, p.accentBorder, 'border']"
+                    class="border-primary/30 bg-primary/10 text-foreground inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-[10px] font-medium"
                   >
-                    <Icon icon="lucide:check" class="h-2.5 w-2.5" />
+                    <Icon icon="lucide:check" class="h-2.5 w-2.5" aria-hidden="true" />
                     Ativa
                   </span>
                 </div>
-                <p class="text-xs text-muted-foreground mt-0.5">{{ p.description }}</p>
+                <p class="text-muted-foreground mt-0.5 text-xs">{{ PROVIDERS[p.id].description }}</p>
               </div>
             </div>
-
-            <!-- Remove button -->
             <button
               v-if="p.configured"
-              @click="remove(p)"
-              class="p-1.5 rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors duration-150 cursor-pointer"
+              class="text-muted-foreground hover:text-destructive hover:bg-destructive/10 cursor-pointer rounded-md p-1.5 transition-colors duration-150"
+              :aria-label="`Remover chave de ${PROVIDERS[p.id].label}`"
               title="Remover chave"
+              @click="removeKey(p)"
             >
               <Icon icon="lucide:trash-2" class="h-3.5 w-3.5" />
             </button>
           </div>
 
-          <!-- Divider -->
-          <div class="h-px bg-border mx-0" />
+          <div class="bg-border h-px" />
 
-          <!-- Card body -->
-          <div class="px-5 py-4 space-y-4">
-
-            <!-- Current key preview (when configured) -->
-            <div v-if="p.configured" class="flex items-center gap-2 px-3 py-2 rounded-lg bg-muted/50 border border-border/50">
-              <Icon icon="lucide:lock-keyhole" class="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-              <span class="font-mono text-xs text-muted-foreground tracking-widest flex-1 truncate">
+          <div class="space-y-3 px-5 py-4">
+            <div
+              v-if="p.configured"
+              class="bg-muted/50 border-border/50 flex items-center gap-2 rounded-lg border px-3 py-2"
+            >
+              <Icon icon="lucide:lock-keyhole" class="text-muted-foreground h-3.5 w-3.5 shrink-0" />
+              <span class="text-muted-foreground flex-1 truncate font-mono text-xs tracking-widest">
                 {{ maskedPreview(p.id) }}
               </span>
-              <span class="text-[10px] text-muted-foreground/60 shrink-0">armazenada</span>
+              <span class="text-muted-foreground shrink-0 text-[10px]">armazenada</span>
             </div>
 
-            <!-- Input row -->
             <div class="space-y-2">
-              <label class="text-xs font-medium text-muted-foreground">
-                {{ p.configured ? 'Atualizar chave' : 'Inserir chave de API' }}
+              <label :for="`key-${p.id}`" class="text-muted-foreground text-xs font-medium">
+                {{ p.configured ? "Atualizar chave" : "Chave de API" }}
               </label>
               <div class="flex gap-2">
                 <div class="relative flex-1">
                   <Input
+                    :id="`key-${p.id}`"
                     v-model="p.inputValue"
                     :type="p.showKey ? 'text' : 'password'"
-                    :placeholder="p.placeholder"
-                    class="font-mono text-xs pr-9"
-                    @keydown.enter="save(p)"
+                    :placeholder="PROVIDERS[p.id].placeholder"
+                    autocomplete="off"
+                    class="pr-9 font-mono text-xs"
+                    @keydown.enter="saveKey(p)"
                   />
                   <button
                     type="button"
+                    class="text-muted-foreground hover:text-foreground absolute top-1/2 right-2.5 -translate-y-1/2 cursor-pointer transition-colors"
+                    :aria-label="p.showKey ? 'Esconder chave' : 'Mostrar chave'"
                     @click="p.showKey = !p.showKey"
-                    class="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
                   >
                     <Icon :icon="p.showKey ? 'lucide:eye-off' : 'lucide:eye'" class="h-3.5 w-3.5" />
                   </button>
                 </div>
                 <Button
-                  @click="save(p)"
                   :disabled="!p.inputValue.trim()"
                   size="sm"
-                  class="shrink-0 min-w-16 transition-all duration-200"
-                  :class="p.saved ? 'bg-emerald-600 hover:bg-emerald-600 text-white' : ''"
+                  class="min-w-16 shrink-0"
+                  @click="saveKey(p)"
                 >
-                  <Icon v-if="p.saved" icon="lucide:check" class="h-3.5 w-3.5 mr-1.5" />
-                  {{ p.saved ? 'Salvo!' : 'Salvar' }}
+                  <Icon v-if="p.saved" icon="lucide:check" class="mr-1.5 h-3.5 w-3.5" />
+                  {{ p.saved ? "Salvo!" : "Salvar" }}
                 </Button>
               </div>
             </div>
+          </div>
+        </div>
+      </section>
 
-            <!-- Available models chips -->
-            <div class="flex flex-wrap gap-1.5">
-              <span
-                v-for="model in p.models"
-                :key="model"
-                class="text-[10px] px-2 py-0.5 rounded-full bg-muted text-muted-foreground border border-border/50"
+      <!-- Endpoint compatível -->
+      <section class="flex flex-col gap-3" aria-labelledby="custom-title">
+        <h2 id="custom-title" class="text-sm font-semibold">{{ PROVIDERS.custom.label }}</h2>
+        <div class="bg-card space-y-4 rounded-xl border px-5 py-4">
+          <p class="text-muted-foreground text-xs">{{ PROVIDERS.custom.description }}</p>
+
+          <div class="space-y-2">
+            <label for="url-custom" class="text-muted-foreground text-xs font-medium">URL da API</label>
+            <div class="flex gap-2">
+              <Input
+                id="url-custom"
+                v-model="customUrl.inputValue"
+                type="url"
+                inputmode="url"
+                autocomplete="off"
+                :placeholder="PROVIDERS.custom.placeholder"
+                :aria-invalid="!!customUrl.error"
+                class="flex-1 font-mono text-xs"
+                @keydown.enter="saveUrl(customUrl)"
+              />
+              <Button size="sm" class="min-w-16 shrink-0" @click="saveUrl(customUrl)">
+                <Icon v-if="customUrl.saved" icon="lucide:check" class="mr-1.5 h-3.5 w-3.5" />
+                {{ customUrl.saved ? "Salvo!" : "Salvar" }}
+              </Button>
+            </div>
+            <p v-if="customUrl.error" class="text-destructive text-xs">{{ customUrl.error }}</p>
+          </div>
+
+          <div class="space-y-2">
+            <label for="key-custom" class="text-muted-foreground text-xs font-medium">
+              Chave de API (opcional)
+            </label>
+            <p
+              v-if="customKey.configured"
+              class="text-muted-foreground flex items-center gap-2 font-mono text-xs tracking-widest"
+            >
+              <Icon icon="lucide:lock-keyhole" class="h-3.5 w-3.5 shrink-0" />
+              {{ maskedPreview("custom") }}
+              <button
+                class="text-muted-foreground hover:text-destructive ml-auto cursor-pointer font-sans tracking-normal underline-offset-2 hover:underline"
+                @click="removeKey(customKey)"
               >
-                {{ model }}
-              </span>
+                Remover
+              </button>
+            </p>
+            <div class="flex gap-2">
+              <Input
+                id="key-custom"
+                v-model="customKey.inputValue"
+                type="password"
+                autocomplete="off"
+                placeholder="Deixe em branco se o servidor não pede chave"
+                class="flex-1 font-mono text-xs"
+                @keydown.enter="saveKey(customKey)"
+              />
+              <Button
+                :disabled="!customKey.inputValue.trim()"
+                size="sm"
+                class="min-w-16 shrink-0"
+                @click="saveKey(customKey)"
+              >
+                <Icon v-if="customKey.saved" icon="lucide:check" class="mr-1.5 h-3.5 w-3.5" />
+                {{ customKey.saved ? "Salvo!" : "Salvar" }}
+              </Button>
             </div>
           </div>
         </div>
-      </div>
+      </section>
 
-      <!-- Footer note -->
-      <p class="text-xs text-muted-foreground/60 text-center">
-        As chaves são armazenadas localmente no seu dispositivo, não são enviadas para nossos servidores e só são usadas diretamente pelos provedores selecionados ao fazer requisições.
+      <!-- Na máquina -->
+      <section class="flex flex-col gap-3" aria-labelledby="local-title">
+        <div>
+          <h2 id="local-title" class="text-sm font-semibold">Na sua máquina</h2>
+          <p class="text-muted-foreground mt-0.5 text-xs">
+            Não pedem chave. Deixe a URL em branco para usar a padrão, ou aponte para outro computador da rede.
+          </p>
+        </div>
+        <div class="bg-card divide-y rounded-xl border">
+          <div v-for="u in localUrls" :key="u.id" class="space-y-2 px-5 py-4">
+            <label :for="`url-${u.id}`" class="flex items-center gap-2 text-sm font-medium">
+              <Icon :icon="PROVIDERS[u.id].icon" class="text-muted-foreground h-4 w-4" aria-hidden="true" />
+              {{ PROVIDERS[u.id].label }}
+            </label>
+            <div class="flex gap-2">
+              <Input
+                :id="`url-${u.id}`"
+                v-model="u.inputValue"
+                type="url"
+                inputmode="url"
+                autocomplete="off"
+                :placeholder="PROVIDERS[u.id].placeholder"
+                :aria-invalid="!!u.error"
+                class="flex-1 font-mono text-xs"
+                @keydown.enter="saveUrl(u)"
+              />
+              <Button variant="outline" size="sm" class="min-w-16 shrink-0" @click="saveUrl(u)">
+                <Icon v-if="u.saved" icon="lucide:check" class="mr-1.5 h-3.5 w-3.5" />
+                {{ u.saved ? "Salvo!" : "Salvar" }}
+              </Button>
+            </div>
+            <p v-if="u.error" class="text-destructive text-xs">{{ u.error }}</p>
+          </div>
+        </div>
+      </section>
+
+      <p class="text-muted-foreground text-center text-xs">
+        As chaves ficam no seu dispositivo, criptografadas pelo sistema operacional, e só vão para o provedor escolhido em cada geração.
       </p>
     </div>
   </main>

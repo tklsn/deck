@@ -24,6 +24,7 @@ import { useForm } from "vee-validate";
 import { ref } from "vue";
 import { useRouter } from "vue-router";
 import { z } from "zod";
+import { PROVIDER_IDS, type ProviderId } from "@/core/adapters/LLMsManagement/providers";
 
 const router = useRouter();
 
@@ -31,7 +32,7 @@ const schema = z.object({
   title: z.string().min(3).max(100),
   prompt: z.string().min(3),
   lang: z.enum(["pt-BR", "en"]),
-  provider: z.enum(["ollama", "lmstudio", "openai", "anthropic", "openrouter"]),
+  provider: z.enum(PROVIDER_IDS as [ProviderId, ...ProviderId[]]),
   model: z.string().optional(),
 });
 
