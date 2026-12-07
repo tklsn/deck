@@ -23,8 +23,8 @@ function closeAfterNavigation(event: MouseEvent) {
 </script>
 
 <template>
-  <Sidebar variant="inset">
-    <SidebarHeader class="px-0 pt-1 pb-0" :class="isDesktopMac && 'pt-10 [-webkit-app-region:drag] [&_a]:[-webkit-app-region:no-drag]'" @click="closeAfterNavigation">
+  <Sidebar variant="inset" class="p-0">
+    <SidebarHeader class="px-2 pt-3 pb-0" :class="isDesktopMac && 'pt-10 [-webkit-app-region:drag] [&_a]:[-webkit-app-region:no-drag]'" @click="closeAfterNavigation">
       <slot name="brand">
         <RouterLink to="/" class="flex items-center gap-2 px-2 pt-1">
           <span class="grid size-8 place-items-center rounded-lg bg-primary text-primary-foreground"><Layers class="size-4" /></span>
@@ -35,7 +35,7 @@ function closeAfterNavigation(event: MouseEvent) {
         </RouterLink>
       </slot>
     </SidebarHeader>
-    <SidebarContent class="gap-1 pt-6" @click="closeAfterNavigation">
+    <SidebarContent class="gap-1 pt-8 px-2" @click="closeAfterNavigation">
       <slot>
         <SidebarMenuButton as-child :is-active="$route.path === '/'" class="h-9 gap-2.5 rounded-lg px-3 text-[13px]">
           <RouterLink to="/">
@@ -51,7 +51,8 @@ function closeAfterNavigation(event: MouseEvent) {
     </SidebarContent>
     <SidebarFooter class="gap-1 px-0">
       <slot name="footer">
-        <SidebarMenuButton as-child :is-active="$route.path === '/settings'" class="h-9 gap-2.5 rounded-lg px-3 text-[13px]">
+      <div class="px-2">
+          <SidebarMenuButton as-child :is-active="$route.path === '/settings'" class="h-9 gap-2.5 rounded-lg px-3 text-[13px]">
           <RouterLink to="/settings" @click="setOpenMobile(false)">
             <KeyRound /><span>{{ t('providers') }}</span>
           </RouterLink>
@@ -59,6 +60,7 @@ function closeAfterNavigation(event: MouseEvent) {
         <SidebarMenuButton class="h-9 gap-2.5 rounded-lg px-3 text-[13px]" :title="`${t('theme')}: ${themeName}`" :aria-label="`${t('theme')}: ${themeName}`" @click="nextTheme">
           <component :is="themeIcon" /><span>{{ t('theme') }}</span>
         </SidebarMenuButton>
+      </div>
       </slot>
     </SidebarFooter>
   </Sidebar>

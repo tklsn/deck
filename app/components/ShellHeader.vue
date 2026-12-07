@@ -11,7 +11,7 @@ const { toggleSidebar, state, isMobile } = useSidebar();
 </script>
 
 <template>
-  <header class="deck-titlebar flex h-12 shrink-0 items-center gap-2 px-3" :class="isDesktopMac && (state === 'collapsed' || isMobile) && 'pl-20'">
+  <header class="deck-titlebar flex h-12 shrink-0 items-center gap-2 px-2" :class="isDesktopMac && (state === 'collapsed' || isMobile) && 'pl-20'">
     <Button variant="ghost" size="icon-sm" :aria-label="t('toggleSidebar')" :title="t('toggleSidebar') + ' (Ctrl+B)'" aria-keyshortcuts="Control+B" @click="toggleSidebar">
       <PanelLeft />
     </Button>

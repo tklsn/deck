@@ -16,7 +16,7 @@ export default defineNuxtConfig({
   },
   compatibilityDate: "2026-12-07",
   ssr: false, // app 100% cliente (Dexie + Electron); o Nuxt entra como base compartilhada
-  devtools: { enabled: false },
+  devtools: { enabled: true },
   css: ["~/assets/css/main.css"],
   components: { dirs: [] }, // os imports são explícitos
   app: {
