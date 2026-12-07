@@ -1,11 +1,3 @@
-import type { ClassValue } from "clsx"
-import { clsx } from "clsx"
-import { twMerge } from "tailwind-merge"
-
-export function cn(...inputs: ClassValue[]) {
-  return twMerge(clsx(inputs))
-}
-
 /** Baixa um objeto como arquivo .json (no Electron abre o diálogo de salvar). */
 export function downloadJson(data: unknown, filename: string) {
   downloadText(JSON.stringify(data, null, 2), filename, "application/json")

@@ -13,9 +13,9 @@ Os componentes locais de `app/components/ui` (e o `components.json`) foram remov
 - Recolher a barra lateral não é mais animado; o estado fica em `localStorage`.
 - A gaveta para telas estreitas saiu (a janela mínima é 1100 px).
 
-## A decidir
+## Dependências removidas
 
-Dependências que parecem sem uso: `class-variance-authority`, `vee-validate`, `@vee-validate/zod`, `zod`, `@iconify/vue`, `@iconify-json/radix-icons`, `ofetch`, e `clsx`/`tailwind-merge` (só no `cn()`, sem chamadas). Remover?
+Sem uso depois da troca: `class-variance-authority`, `vee-validate`, `@vee-validate/zod`, `zod`, `@iconify/vue`, `@iconify-json/radix-icons`, `ofetch`, `clsx` e `tailwind-merge` (com o `cn()` que as usava).
 
 ## Validação
 
