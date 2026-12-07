@@ -11,6 +11,7 @@ import { EpicsRepositoryAdapter } from "../adapters/StarterProject/EpicsReposito
 import { ProjectRepositoryAdapter } from "../adapters/StarterProject/RepositoryAdapter";
 import { UserStoriesRepositoryAdapter } from "../adapters/StarterProject/UserStoriesRepositoryAdapter";
 import { starterProjectDB } from "../database/StarterProjectDB";
+import { resetInterruptedJobsForProject } from "./recovery";
 import type { ArtifactResource } from "../domain/ArtifactResource";
 import type { StarterProject } from "../domain/StarterProject/StarterProject";
 import type { StarterProjectEpic } from "../domain/StarterProject/StarterProjectEpic";
@@ -21,6 +22,7 @@ import {
   userStoriesFinalTool,
 } from "../tools/StarterProjectToolDeclarations";
 import { PROMPT_TOOL_DEFINITIONS } from "../adapters/LLMsManagement/LocalSynomiliaToolDefinitions";
+import { readArtifactStatus } from "../usecases/_shared/Common";
 import { CreateStarterProject } from "../usecases/Starter/CreateProject";
 import { DeleteProjectById } from "../usecases/_Project/DeleteProjectById";
 import { HandleEpicsBDDS } from "../usecases/Starter/HandleEpicsBDDS";
@@ -35,6 +37,8 @@ import { GetUSById } from "../usecases/_Project/GetUSById";
 import { UpdateProjectById } from "../usecases/_Project/UpdateProjectById";
 
 type ProviderValue = "ollama" | "lmstudio" | "openai" | "anthropic" | "openrouter";
+
+const activeWorkers = new Map<string, Worker>();
 
 export class StarterProjectService {
   private projectRepository: ProjectRepositoryAdapter;
@@ -86,7 +90,7 @@ export class StarterProjectService {
       provider,
       model,
     });
-    this._fireHandle(project.id!).catch(console.error);
+    this.handleProject(project.id!);
     return project;
   }
 
@@ -208,6 +212,9 @@ export class StarterProjectService {
   // ─── private helpers ──────────────────────────────────────────────────────
 
   private _spawnWorker(message: Record<string, unknown>): void {
+    const projectId = String(message.projectId ?? "");
+    activeWorkers.get(projectId)?.terminate();
+
     const apiKeys: Record<string, string | null> = {
       openai: getApiKey("openai"),
       anthropic: getApiKey("anthropic"),
@@ -217,12 +224,28 @@ export class StarterProjectService {
       new URL("@/workers/project-processor.worker.ts", import.meta.url),
       { type: "module" },
     );
-    worker.postMessage({ ...message, apiKeys });
-    worker.onmessage = () => worker.terminate();
-    worker.onerror = (e) => {
-      console.error(e);
+    const forget = () => {
+      if (activeWorkers.get(projectId) === worker)
+        activeWorkers.delete(projectId);
       worker.terminate();
     };
+    worker.onmessage = forget;
+    worker.onerror = (e) => {
+      console.error(e);
+      forget();
+    };
+    if (projectId) activeWorkers.set(projectId, worker);
+    worker.postMessage({ ...message, apiKeys });
+  }
+
+  /** Abort an in-flight generation: kill the worker and free stuck statuses. */
+  async cancelProject(id: string): Promise<void> {
+    const worker = activeWorkers.get(id);
+    if (worker) {
+      worker.terminate();
+      activeWorkers.delete(id);
+    }
+    await resetInterruptedJobsForProject(id);
   }
 
   private async _requireProject(id: string): Promise<StarterProject> {
@@ -267,7 +290,7 @@ export class StarterProjectService {
 
     const artifacts = await this.artifactEngine.getArtifactPromptRef();
     const allDone = artifacts.every(
-      (a) => result.projectStatus?.[a.keyOnProject] === "SUCCESS",
+      (a) => readArtifactStatus(result.projectStatus, a.keyOnProject) === "SUCCESS",
     );
 
     if (allDone) {
@@ -275,10 +298,16 @@ export class StarterProjectService {
     }
   }
 
+  private async _requireEpic(epicId: string): Promise<StarterProjectEpic> {
+    const epic = await this.epicsRepository.findById(epicId);
+    if (!epic) throw new Error(`Epic with id ${epicId} not found`);
+    return epic;
+  }
+
   private async _reprocessBDD(id: string, epicId: string): Promise<void> {
     const project = await this._requireProject(id);
     const { llmRepo } = this._resolveLLMContext(project);
-    const epic = await this.epicsRepository.findById(epicId);
+    const epic = await this._requireEpic(epicId);
 
     await new HandleEpicsBDDS(llmRepo, this.epicsRepository, this.promptRepo).execute({
       project: [epic],
@@ -292,7 +321,7 @@ export class StarterProjectService {
   private async _reprocessUserStories(id: string, epicId: string): Promise<void> {
     const project = await this._requireProject(id);
     const { llmRepo } = this._resolveLLMContext(project);
-    const epic = await this.epicsRepository.findById(epicId);
+    const epic = await this._requireEpic(epicId);
 
     await new HandleEpicsUserStories(
       llmRepo,
@@ -339,7 +368,7 @@ export class StarterProjectService {
   private async _runEpicPipeline(
     llmRepo: LLMSEngineRepositoryPort,
     project: StarterProject,
-    lang: string,
+    lang: string | undefined,
     model: string | undefined,
   ): Promise<void> {
     const epics = await new HandleProjectEpics(

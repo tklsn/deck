@@ -2,6 +2,8 @@ import { app, BrowserWindow, ipcMain, Menu, safeStorage, shell } from "electron"
 import pkg from "electron-updater";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { registerFsIpc } from "./ipc-fs.js";
+import { registerGitIpc } from "./ipc-git.js";
 const { autoUpdater } = pkg;
 
 const __filename = fileURLToPath(import.meta.url);
@@ -54,24 +56,18 @@ function createMainWindow() {
   });
 }
 
-// HTTP proxy for external API calls — bypasses CORS since main process is Node.js
-ipcMain.handle(
-  "http:get-json",
-  async (
-    _event,
-    url: string,
-    headers: Record<string, string>,
-  ): Promise<unknown> => {
-    const res = await fetch(url, { headers });
-    if (!res.ok)
-      throw new Error(`Request failed: ${res.status} ${res.statusText}`);
-    return res.json();
-  },
+// Safe storage IPC handlers — encrypt/decrypt API keys using OS keychain
+ipcMain.handle("safe-storage:available", (): boolean =>
+  safeStorage.isEncryptionAvailable(),
 );
 
-// Safe storage IPC handlers — encrypt/decrypt API keys using OS keychain
 ipcMain.handle("safe-storage:encrypt", (_event, plaintext: string): string => {
-  if (!safeStorage.isEncryptionAvailable()) return plaintext;
+  if (!safeStorage.isEncryptionAvailable()) {
+    console.warn(
+      "[deck] OS keychain unavailable — API keys are stored unencrypted",
+    );
+    return plaintext;
+  }
   return safeStorage.encryptString(plaintext).toString("base64");
 });
 
@@ -82,6 +78,8 @@ ipcMain.handle("safe-storage:decrypt", (_event, ciphertext: string): string => {
 
 app.whenReady().then(() => {
   Menu.setApplicationMenu(null);
+  registerFsIpc();
+  registerGitIpc();
   createMainWindow();
   initAutoUpdater();
 

@@ -99,8 +99,10 @@ export class StarterProjectArtifactEngineAdapter implements ArtifactEnginePort<S
   }
 
   getArtifactPromptRefByKeyOnProject(key: string): ArtifactPromptRef {
-    return this._artifactsPromptRef.find(
+    const ref = this._artifactsPromptRef.find(
       (artifactResource) => artifactResource.keyOnProject === key,
     );
+    if (!ref) throw new Error(`Unknown artifact key: ${key}`);
+    return ref;
   }
 }

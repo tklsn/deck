@@ -1,6 +1,8 @@
 import Dexie, { type EntityTable } from 'dexie';
 import type { AIStatus } from '../domain/AIStatus';
 import type { TaskStatus } from '../domain/TaskStatus';
+import type { Requirement } from '../domain/Requirement/Requirement';
+import type { TraceLink } from '../domain/Requirement/TraceLink';
 
 export interface StarterProjectRecord {
   id: string;
@@ -52,6 +54,48 @@ export interface StarterProjectEpicStatusRecord {
   updatedAt?: Date;
 }
 
+export type RequirementRecord = Omit<Requirement, "id"> & { id: string };
+
+export type TraceLinkRecord = Omit<TraceLink, "id"> & { id: string };
+
+export interface ContextFileRecord {
+  id: string;
+  projectId: string;
+  name: string;
+  storedPath?: string;
+  kind: "file" | "repository";
+  sourcePath?: string;
+  mimeType?: string;
+  size?: number;
+  sha256?: string;
+  repositoryId?: string;
+  text?: string;
+  createdAt?: Date;
+  updatedAt?: Date;
+}
+
+export interface RepositoryLinkRecord {
+  id: string;
+  projectId: string;
+  name: string;
+  localPath: string;
+  remoteUrl?: string;
+  branch?: string;
+  lastSyncAt?: Date;
+  createdAt?: Date;
+  updatedAt?: Date;
+}
+
+export interface BaselineRecord {
+  id: string;
+  projectId: string;
+  name: string;
+  requirements: Requirement[];
+  epicCount: number;
+  storyCount: number;
+  createdAt?: Date;
+}
+
 export interface StarterProjectUserStoryRecord {
   id: string;
   epicId: string;
@@ -70,6 +114,11 @@ export const starterProjectDB = new Dexie('StarterProjectDB') as Dexie & {
   starterProjectEpics: EntityTable<StarterProjectEpicRecord, 'id'>;
   starterProjectEpicStatuses: EntityTable<StarterProjectEpicStatusRecord, 'id'>;
   starterProjectUserStories: EntityTable<StarterProjectUserStoryRecord, 'id'>;
+  requirements: EntityTable<RequirementRecord, 'id'>;
+  traceLinks: EntityTable<TraceLinkRecord, 'id'>;
+  contextFiles: EntityTable<ContextFileRecord, 'id'>;
+  repositories: EntityTable<RepositoryLinkRecord, 'id'>;
+  baselines: EntityTable<BaselineRecord, 'id'>;
 };
 
 starterProjectDB.version(1).stores({
@@ -86,4 +135,20 @@ starterProjectDB.version(2).stores({
   starterProjectEpics: 'id, projectId',
   starterProjectEpicStatuses: 'id, &epicId',
   starterProjectUserStories: 'id, epicId',
+});
+
+starterProjectDB.version(3).stores({
+  starterProjects: 'id, userId',
+  starterProjectStatuses: 'id, &projectId',
+  starterProjectEpics: 'id, projectId',
+  starterProjectEpicStatuses: 'id, &epicId',
+  starterProjectUserStories: 'id, epicId',
+  requirements: 'id, projectId, [projectId+code], [projectId+status]',
+  traceLinks: 'id, projectId, [fromType+fromId], [toType+toId]',
+  contextFiles: 'id, projectId, [projectId+sha256]',
+  repositories: 'id, projectId',
+});
+
+starterProjectDB.version(4).stores({
+  baselines: 'id, projectId, createdAt',
 });

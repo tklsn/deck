@@ -3,5 +3,5 @@ export interface ArtifactInput {
   general_instructions: string
   model: string
   promptRef: string
-  lang: string
+  lang?: string
 }

@@ -17,7 +17,7 @@ interface HandleProjectEpicInput {
   project: StarterProjectEpic[];
   artifact: ArtifactPromptRef;
   toolDefinition: FunctionDefinition;
-  lang: string;
+  lang?: string;
   model?: string;
 }
 
@@ -74,7 +74,7 @@ export class HandleEpicsUserStories
             title,
             acceptanceCriteria,
             subtasks,
-            epicId: epic.id,
+            epicId: epic.id!,
           });
         }
       },

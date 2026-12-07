@@ -1,8 +1,10 @@
 import type { StarterProjectEpic } from "../../domain/StarterProject/StarterProjectEpic";
 import type { StarterProjectEpicStatus } from "../../domain/StarterProject/StarterProjectEpicStatus";
 import type { EpicsRepositoryPort } from "../../ports/Project/EpicsRepositoryPort";
+import { appendProjectContext } from "../../services/context_retrieval";
 import { GetProjectEpicById } from "../_Project/GetProjectEpicById";
 import { UpdateProjectEpicStatus } from "../_Project/UpdateProjectEpicStatus";
+import { contextFromKeys, readArtifactStatus } from "../_shared/Common";
 
 export abstract class BaseHandleEpicsArtifact {
   protected getProjectEpic: GetProjectEpicById;
@@ -36,7 +38,8 @@ export abstract class BaseHandleEpicsArtifact {
     for (const item of epics) {
       let epic = await this.getProjectEpic.execute({ epicId: item.id! });
 
-      if (epic.epicStatus[keyOnProject] === "SUCCESS") continue;
+      if (readArtifactStatus(epic.epicStatus, keyOnProject) === "SUCCESS")
+        continue;
 
       for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
         if (attempt > 0)
@@ -49,17 +52,13 @@ export abstract class BaseHandleEpicsArtifact {
             status: "DOING",
           });
 
-          epic = await this.getProjectEpic.execute({ epicId: item.id });
+          epic = await this.getProjectEpic.execute({ epicId: item.id! });
 
-          const context: string = Array.isArray(keyOfInput)
-            ? keyOfInput
-                .map((key) => {
-                  const val = epic[key];
-                  return Array.isArray(val) ? val.join("\n") : val;
-                })
-                .filter(Boolean)
-                .join("\n\n")
-            : epic[keyOfInput];
+          const context = await appendProjectContext(
+            epic.projectId,
+            `${epic.name} ${contextFromKeys(epic, keyOfInput)}`.slice(0, 2000),
+            contextFromKeys(epic, keyOfInput),
+          );
 
           await processEpic(epic, context);
 

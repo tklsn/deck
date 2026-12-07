@@ -126,10 +126,14 @@ export class ProjectRepositoryAdapter implements ProjectRepositoryPort<
     keyOnProject: string,
     status: AIStatus,
   ): Promise<StarterProjectStatus> {
-    project.projectStatus[keyOnProject] = status;
+    if (!project.projectStatus) {
+      throw new Error(
+        `Project ${project.id ?? "?"} has no status record to update`,
+      );
+    }
 
     return await this.__updateStatus(
-      project.projectStatus!,
+      project.projectStatus,
       keyOnProject,
       status,
     );

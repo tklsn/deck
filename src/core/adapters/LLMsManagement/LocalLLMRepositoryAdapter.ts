@@ -132,9 +132,11 @@ export class LocalLLMRepositoryAdapter implements LLMSEngineRepositoryPort {
         { timeout: LLM_TIMEOUT_MS },
       );
 
+      const toolCall = completion.choices[0]!.message.tool_calls?.[0];
       const args =
-        completion.choices[0]!.message.tool_calls?.[0]?.function?.arguments ??
-        "";
+        toolCall && toolCall.type === "function"
+          ? toolCall.function.arguments
+          : "";
       if (
         args.trim() &&
         isStructuredToolResultAcceptable(args, toolDefinition)
@@ -281,9 +283,11 @@ export class LocalLLMRepositoryAdapter implements LLMSEngineRepositoryPort {
         },
         { timeout: 30_000 },
       );
+      const toolCall = completion.choices[0]!.message.tool_calls?.[0];
       const args =
-        completion.choices[0]!.message.tool_calls?.[0]?.function?.arguments ??
-        "";
+        toolCall && toolCall.type === "function"
+          ? toolCall.function.arguments
+          : "";
       JSON.parse(args); // throws if invalid
       return true;
     } catch {

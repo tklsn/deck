@@ -39,8 +39,10 @@ export class StarterEpicArtifactEngineAdapter implements ArtifactEnginePort<Star
   }
 
   getArtifactPromptRefByKeyOnProject(key: string): ArtifactPromptRef {
-    return this._artifactsPromptRef.find(
+    const ref = this._artifactsPromptRef.find(
       (artifactResource) => artifactResource.keyOnProject === key,
     );
+    if (!ref) throw new Error(`Unknown epic artifact key: ${key}`);
+    return ref;
   }
 }

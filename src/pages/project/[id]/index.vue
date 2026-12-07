@@ -415,6 +415,17 @@ async function handleDelete() {
         </div>
       </div>
 
+      <div class="flex gap-2">
+        <Button variant="outline" @click="router.push(`/project/${id}/contexto`)">
+          <Icon icon="lucide:paperclip" />
+          Contexto & Git
+        </Button>
+        <Button v-if="projectStatus?.requirementDocument === 'SUCCESS'" variant="outline" @click="router.push(`/project/${id}/requirements`)">
+          <Icon icon="lucide:clipboard-list" />
+          Gerenciar Requisitos
+        </Button>
+      </div>
+
       <div v-if="processingDone" class="flex gap-2">
         <Button @click="router.push(`/project/${id}/epics`)">
           <Icon icon="lucide:list-checks" />
@@ -435,6 +446,16 @@ async function handleDelete() {
         <Icon v-else icon="lucide:clock" class="h-4 w-4" />
         {{ currentDoingLabel ? `Processando: ${currentDoingLabel}` : "Aguardando processamento..." }}
         <span class="text-xs">(atualiza automaticamente)</span>
+        <Button
+          v-if="currentDoingLabel"
+          variant="ghost"
+          size="sm"
+          class="h-7 text-xs text-destructive"
+          @click="service.cancelProject(id)"
+        >
+          <Icon icon="lucide:circle-stop" class="h-3.5 w-3.5" />
+          Cancelar
+        </Button>
       </p>
     </template>
 

@@ -8,11 +8,12 @@ import type { ProjectRepositoryPort } from "../../ports/Project/ProjectRepositor
 import type { LLMSEngineRepositoryPort } from "../../ports/UtilsAndLLMs/LLMSEngineRepositoryPort";
 import type { PromptEngineRepositoryPort } from "../../ports/UtilsAndLLMs/PromptEngineRepositoryPort";
 import type { FunctionDefinition } from "../../types/tool";
+import { appendProjectContext } from "../../services/context_retrieval";
 import { CreateEpicOnProject } from "../_Project/CreateEpicOnProject";
 import { GetProjectById } from "../_Project/GetProjectById";
 import { UpdateProjectStatus } from "../_Project/UpdateProjectStatus";
 import type { UseCase } from "../_shared/Common";
-import { langInstruction } from "../_shared/Common";
+import { contextFromKeys, langInstruction, readArtifactStatus } from "../_shared/Common";
 import { HandleArtifactWithTool } from "../Chat/HandleArtifactWithTool";
 
 interface HandleProjectInput {
@@ -47,12 +48,12 @@ export class HandleProjectEpics implements UseCase<
     artifact,
     toolDefinition,
   }: HandleProjectInput): Promise<StarterProjectEpic[]> {
-    let project = await this.getProject.execute(input.id);
+    let project = await this.getProject.execute(input.id!);
 
     const { keyOnProject, model, promptRef, keyOfInput } = artifact;
     const effectiveModel = project.model ?? model;
 
-    if (project.projectStatus[keyOnProject] !== "SUCCESS") {
+    if (readArtifactStatus(project.projectStatus, keyOnProject) !== "SUCCESS") {
       const MAX_RETRIES = 2;
 
       for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
@@ -66,14 +67,13 @@ export class HandleProjectEpics implements UseCase<
             status: "DOING",
           });
 
-          project = await this.getProject.execute(input.id);
+          project = await this.getProject.execute(input.id!);
 
-          const context: string = Array.isArray(keyOfInput)
-            ? keyOfInput
-                .map((key) => project[key])
-                .filter(Boolean)
-                .join("\n\n")
-            : project[keyOfInput];
+          const context = await appendProjectContext(
+            project!.id,
+            project!.prompt,
+            contextFromKeys(project!, keyOfInput),
+          );
 
           const result = await this.handleArtifactWithTool.execute({
             context,
@@ -91,7 +91,7 @@ export class HandleProjectEpics implements UseCase<
               description,
               name,
               features,
-              projectId: project.id,
+              projectId: project.id!,
             });
           }
 

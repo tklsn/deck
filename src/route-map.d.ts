@@ -52,6 +52,13 @@ declare module 'vue-router/auto-routes' {
       { id: ParamValue<false>, artifact: ParamValue<false> },
       | never
     >,
+    '/project/[id]/contexto': RouteRecordInfo<
+      '/project/[id]/contexto',
+      '/project/:id/contexto',
+      { id: ParamValue<true> },
+      { id: ParamValue<false> },
+      | never
+    >,
     '/project/[id]/epics/': RouteRecordInfo<
       '/project/[id]/epics/',
       '/project/:id/epics',
@@ -64,6 +71,13 @@ declare module 'vue-router/auto-routes' {
       '/project/:id/epics/:epicId',
       { id: ParamValue<true>, epicId: ParamValue<true> },
       { id: ParamValue<false>, epicId: ParamValue<false> },
+      | never
+    >,
+    '/project/[id]/requirements/': RouteRecordInfo<
+      '/project/[id]/requirements/',
+      '/project/:id/requirements',
+      { id: ParamValue<true> },
+      { id: ParamValue<false> },
       | never
     >,
     '/project/create': RouteRecordInfo<
@@ -118,6 +132,12 @@ declare module 'vue-router/auto-routes' {
       views:
         | never
     }
+    'src/pages/project/[id]/contexto.vue': {
+      routes:
+        | '/project/[id]/contexto'
+      views:
+        | never
+    }
     'src/pages/project/[id]/epics/index.vue': {
       routes:
         | '/project/[id]/epics/'
@@ -127,6 +147,12 @@ declare module 'vue-router/auto-routes' {
     'src/pages/project/[id]/epics/[epicId].vue': {
       routes:
         | '/project/[id]/epics/[epicId]'
+      views:
+        | never
+    }
+    'src/pages/project/[id]/requirements/index.vue': {
+      routes:
+        | '/project/[id]/requirements/'
       views:
         | never
     }

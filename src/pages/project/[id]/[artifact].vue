@@ -16,7 +16,6 @@ import { computed } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useLiveQuery } from "../../../core/composables/useLiveQuery";
 import { starterProjectDB } from "../../../core/database/StarterProjectDB";
-import { StarterProjectService } from "../../../core/services/starter_project";
 
 const route = useRoute();
 const router = useRouter();
@@ -65,8 +64,6 @@ const isValidArtifact = (VALID_ARTIFACTS as readonly string[]).includes(
 );
 const artifactKey = artifactParam as ArtifactKey;
 const label = isValidArtifact ? LABELS[artifactKey] : artifactParam;
-
-const service = new StarterProjectService();
 
 const project = useLiveQuery(
   () => starterProjectDB.starterProjects.get(id),

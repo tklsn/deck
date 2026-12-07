@@ -5,9 +5,10 @@ import type { ProjectRepositoryPort } from "../../ports/Project/ProjectRepositor
 import type { ArtifactEnginePort } from "../../ports/UtilsAndLLMs/ArtifactEnginePort";
 import type { LLMSEngineRepositoryPort } from "../../ports/UtilsAndLLMs/LLMSEngineRepositoryPort";
 import type { PromptEngineRepositoryPort } from "../../ports/UtilsAndLLMs/PromptEngineRepositoryPort";
+import { appendProjectContext } from "../../services/context_retrieval";
 import { GetProjectById } from "../_Project/GetProjectById";
 import { UpdateProjectStatus } from "../_Project/UpdateProjectStatus";
-import { langInstruction } from "../_shared/Common";
+import { contextFromKeys, langInstruction, readArtifactStatus, setArtifactField } from "../_shared/Common";
 
 export type ArtifactStepParams = ArtifactInput & { keyOnProject: string };
 
@@ -59,7 +60,8 @@ export abstract class BaseHandleStarterProject {
     for (const resource of artifacts) {
       const { keyOnProject, model, promptRef, keyOfInput } = resource;
 
-      if (current.projectStatus[keyOnProject] === "SUCCESS") continue;
+      if (readArtifactStatus(current.projectStatus, keyOnProject) === "SUCCESS")
+        continue;
 
       let success = false;
 
@@ -76,12 +78,11 @@ export abstract class BaseHandleStarterProject {
 
           current = await this.getProject.execute(project.id!);
 
-          const context: string = Array.isArray(keyOfInput)
-            ? keyOfInput
-                .map((key) => current[key as keyof StarterProject] as string)
-                .filter(Boolean)
-                .join("\n\n")
-            : (current[keyOfInput as keyof StarterProject] as string);
+          const context = await appendProjectContext(
+            current.id,
+            current.prompt,
+            contextFromKeys(current, keyOfInput),
+          );
 
           const result = await processStep({
             context,
@@ -92,7 +93,7 @@ export abstract class BaseHandleStarterProject {
             keyOnProject,
           });
 
-          current[keyOnProject as keyof StarterProject] = result as never;
+          setArtifactField(current, keyOnProject, result);
           await this.projectRepository.update(current);
 
           await this.updateProjectStatus.execute({

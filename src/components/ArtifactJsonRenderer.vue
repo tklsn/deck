@@ -40,7 +40,9 @@ const PRIORITY_VARIANT: Record<string, "default" | "secondary" | "destructive"> 
 };
 
 type JsonValue = string | number | boolean | null | JsonValue[] | JsonObject;
-type JsonObject = Record<string, JsonValue>;
+interface JsonObject {
+  [key: string]: JsonValue;
+}
 
 const parsed = computed<JsonObject | null>(() => {
   try {

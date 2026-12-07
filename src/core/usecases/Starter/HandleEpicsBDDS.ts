@@ -6,7 +6,7 @@ import type { LLMSEngineRepositoryPort } from "../../ports/UtilsAndLLMs/LLMSEngi
 import type { PromptEngineRepositoryPort } from "../../ports/UtilsAndLLMs/PromptEngineRepositoryPort";
 import type { FunctionDefinition } from "../../types/tool";
 import type { UseCase } from "../_shared/Common";
-import { langInstruction } from "../_shared/Common";
+import { langInstruction, setArtifactField } from "../_shared/Common";
 import { HandleArtifactWithTool } from "../Chat/HandleArtifactWithTool";
 import { BaseHandleEpicsArtifact } from "./BaseHandleEpicsArtifact";
 
@@ -14,7 +14,7 @@ interface HandleProjectEpicInput {
   project: StarterProjectEpic[];
   artifact: ArtifactPromptRef;
   toolDefinition: FunctionDefinition;
-  lang: string;
+  lang?: string;
   model?: string;
 }
 
@@ -63,7 +63,7 @@ export class HandleEpicsBDDS
         // The prompt has a 2-step loop; take the last non-empty result since
         // step 2 runs with the context of step 1 and produces the complete output.
         const bddJson = result.filter(Boolean).pop() ?? result[0];
-        epic[keyOnProject] = bddJson;
+        setArtifactField(epic, keyOnProject, bddJson);
         await this.projectEpicRepository.update(epic);
       },
     );

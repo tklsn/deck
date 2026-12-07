@@ -14,6 +14,15 @@ You describe an idea. D.E.C.K. uses AI to generate:
 
   Everything is stored locally via IndexedDB — no cloud account required.
 
+## Requirements management
+
+Beyond generation, D.E.C.K. manages requirements through their lifecycle:
+
+- **Structured requirements** — extract individual `Requirement` records (code, category, MoSCoW priority, status, version) from the generated requirements document, or create them manually
+- **Traceability matrix** — requirements × epics coverage view; auto-link stories that reference requirement codes (RF-1, RNF-2…) plus manual links from the UI
+- **Context files** — attach project documents (Markdown, PDF, source code) per project; chunks are retrieved via BM25 and injected into generation prompts
+- **Git integration** — link a local repository or clone a remote one (token kept in the OS keychain); pull, read commit log, and import repository docs into the project context
+
 ## How it works
 
 ### 1. Empty project list
@@ -169,6 +178,7 @@ pnpm run electron:dev   # dev mode with hot-reload
 
 ```bash
 pnpm run build          # packages for the current platform
+pnpm run typecheck      # vue-tsc + tsc (electron)
 ```
 
 **Release a new version:**
@@ -178,6 +188,10 @@ pnpm run release        # bumps version, generates changelog, pushes tag
 ```
 
 Pushing a tag triggers the CI workflow which builds and publishes binaries for all three platforms to GitHub Releases automatically.
+
+## Documentation
+
+- [Implementation notes](docs/implementation-notes.md) — technical record of the requirements-management, context-file, and Git integration work (data model, IPC surface, security decisions, pending items)
 
 ## Tech stack
 

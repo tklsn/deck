@@ -80,9 +80,17 @@ const providers = ref<ProviderEntry[]>([
 
 const configuredCount = () => providers.value.filter((p) => p.configured).length;
 
-onMounted(() => {
+const storageUnencrypted = ref(false);
+
+onMounted(async () => {
   for (const p of providers.value) {
     p.configured = getApiKey(p.id) !== null;
+  }
+  try {
+    const res = await window.electronAPI?.isStorageEncrypted();
+    storageUnencrypted.value = res === false;
+  } catch {
+    storageUnencrypted.value = false;
   }
 });
 
@@ -135,6 +143,20 @@ function maskedPreview(id: string): string {
           />
           {{ configuredCount() }}/{{ providers.length }} configurados
         </div>
+      </div>
+
+      <!-- Encryption warning -->
+      <div
+        v-if="storageUnencrypted"
+        class="flex items-start gap-2.5 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3"
+      >
+        <Icon icon="lucide:shield-alert" class="h-4 w-4 text-amber-600 mt-0.5 shrink-0" />
+        <p class="text-xs text-amber-700 dark:text-amber-400">
+          O chaveiro do sistema não está disponível neste ambiente. As chaves de
+          API estão sendo salvas <strong>sem criptografia</strong> no
+          armazenamento local. Configure um keychain (ex.: GNOME Keyring /
+          KWallet) para protegê-las.
+        </p>
       </div>
 
       <!-- Provider cards -->
