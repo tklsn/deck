@@ -1,6 +1,84 @@
 # Changelog
 
 
+## v2.0.0
+
+[compare changes](https://github.com/tklsn/deck/compare/v1.10.0...v2.0.0)
+
+### 🚀 Enhancements
+
+- Usa @tklsn/generation-core e adiciona exportar/importar projeto (fase1 tarefa 6) ([d24089f](https://github.com/tklsn/deck/commit/d24089f))
+- **geracao:** Motivo da falha de cada artefato com o próximo passo, gravado no status ([d05fc97](https://github.com/tklsn/deck/commit/d05fc97))
+- **projeto:** Aviso de falha e card mostram o que houve e o próximo passo ([f3176e3](https://github.com/tklsn/deck/commit/f3176e3))
+- **ia:** Registro único de provedores, com Gemini, OpenCode Zen, Groq, DeepSeek, Mistral, xAI, llama.cpp, Jan, vLLM e endpoint compatível ([2734ff5](https://github.com/tklsn/deck/commit/2734ff5))
+- **configuracoes:** Provedores na nuvem, endpoint compatível e servidores locais com URL editável ([a660a2e](https://github.com/tklsn/deck/commit/a660a2e))
+- **nuxt:** Migra para o Nuxt 5 (nightly) em modo cliente, com app/, layout e páginas em pasta/index ([e8d85e9](https://github.com/tklsn/deck/commit/e8d85e9))
+- **electron:** Serve o build do Nuxt por app:// e sobe o nuxt dev no modo de desenvolvimento ([22bb89d](https://github.com/tklsn/deck/commit/22bb89d))
+- **ui:** Add Deck theme tokens and Portuguese catalog ([bd04b10](https://github.com/tklsn/deck/commit/bd04b10))
+- **shell:** Add inset sidebar and desktop title bar ([a356404](https://github.com/tklsn/deck/commit/a356404))
+- **projects:** Add project cards, filters and guided setup ([aeaf7cb](https://github.com/tklsn/deck/commit/aeaf7cb))
+- **workspace:** Add document reader and epic navigation ([01cc063](https://github.com/tklsn/deck/commit/01cc063))
+- **providers:** Manage connections, model changes and project deletion ([75b0813](https://github.com/tklsn/deck/commit/75b0813))
+- **ui:** Telas do D.E.C.K iguais ao desenho aprovado no Penpot ([cdb1732](https://github.com/tklsn/deck/commit/cdb1732))
+- **electron:** Botões da janela no app e fontes empacotadas; corrige preload e resposta vazia no Ollama ([05199ab](https://github.com/tklsn/deck/commit/05199ab))
+- **provedores:** OpenCode rodando neste computador ([b7d202d](https://github.com/tklsn/deck/commit/b7d202d))
+- **marca:** Logo do leque de cartas, ícone do instalador e animação Lottie ([422765f](https://github.com/tklsn/deck/commit/422765f))
+- **abertura:** Splash screen com a animação Lottie da marca ([d47bc5c](https://github.com/tklsn/deck/commit/d47bc5c))
+- ⚠️  D.E.C.K v2 ([6faa343](https://github.com/tklsn/deck/commit/6faa343))
+
+### 🩹 Fixes
+
+- **electron:** Remove a ponte http:get-json, sem uso e aberta a qualquer URL do renderer ([d0e80a2](https://github.com/tklsn/deck/commit/d0e80a2))
+- **erros:** Tempo esgotado aparece em português ([ad0d9a4](https://github.com/tklsn/deck/commit/ad0d9a4))
+- **leitura:** Índice acompanha a rolagem, lista os itens, mostra posição e vale para épicos e janela estreita ([c1c6ece](https://github.com/tklsn/deck/commit/c1c6ece))
+- **janela:** Ajusta a posição dos botões de tráfego na barra de título para macOS ([f821bec](https://github.com/tklsn/deck/commit/f821bec))
+- **ui:** Barra lateral legível, seletor de provedor com grupos e ajustes da troca pelo Fobos ([3bb53cb](https://github.com/tklsn/deck/commit/3bb53cb))
+
+### 💅 Refactors
+
+- Remove a geração antiga (usecases Starter e Chat, adapters de LLM, prompts.ts e teste de equivalência), substituída pelo generation-core ([bcd8725](https://github.com/tklsn/deck/commit/bcd8725))
+- Remove tipos de domínio órfãos (cobrança, integrações, perfil, chat) ([b1332aa](https://github.com/tklsn/deck/commit/b1332aa))
+- Remove as referências de prompt da geração antiga do ArtifactEngineAdapter ([a07c1cb](https://github.com/tklsn/deck/commit/a07c1cb))
+- **ui:** Usa componentes do Fobos no lugar do shadcn local ([741537c](https://github.com/tklsn/deck/commit/741537c))
+
+### 📖 Documentation
+
+- Avaliação da semana e registro da tarefa 9 ([6b46399](https://github.com/tklsn/deck/commit/6b46399))
+- Registro da tarefa 10 ([0e4605a](https://github.com/tklsn/deck/commit/0e4605a))
+- Registro da tarefa 12 ([fe6aed6](https://github.com/tklsn/deck/commit/fe6aed6))
+- Corrige a contagem de testes no registro da tarefa 12 ([b0207c5](https://github.com/tklsn/deck/commit/b0207c5))
+- Registro da remoção do http:get-json na tarefa 12 ([2628a41](https://github.com/tklsn/deck/commit/2628a41))
+- Provedores no README e registro da tarefa 11 ([9507579](https://github.com/tklsn/deck/commit/9507579))
+- Estudo da migração para o Nuxt 5 ([de77ef9](https://github.com/tklsn/deck/commit/de77ef9))
+- Registro da tarefa 13 (Nuxt 5) ([1049d9b](https://github.com/tklsn/deck/commit/1049d9b))
+- README com Nuxt 5, comandos atuais e fotos novas de provedores e lista vazia ([84eb1ab](https://github.com/tklsn/deck/commit/84eb1ab))
+- Report phase one Deck UI v2 validation ([c0a68cb](https://github.com/tklsn/deck/commit/c0a68cb))
+- Registra importação da branch e build web completo ([419a6ae](https://github.com/tklsn/deck/commit/419a6ae))
+- Registra a conferência no Electron ([fd05b67](https://github.com/tklsn/deck/commit/fd05b67))
+- Licenças e créditos das fontes ([a97c3a6](https://github.com/tklsn/deck/commit/a97c3a6))
+- README com a interface nova ([1f00cf2](https://github.com/tklsn/deck/commit/1f00cf2))
+- Tira as referências ao shadcn ([4bb6e04](https://github.com/tklsn/deck/commit/4bb6e04))
+
+### 📦 Build
+
+- **deps:** @tklsn/generation-core 0.1.4 e pacotes @tklsn fora da idade mínima de release ([be946aa](https://github.com/tklsn/deck/commit/be946aa))
+
+### 🏡 Chore
+
+- Ajusta espaçamentos da barra lateral e do cabeçalho e habilita o Nuxt DevTools ([f008fe9](https://github.com/tklsn/deck/commit/f008fe9))
+
+### ✅ Tests
+
+- Snapshot dos prompts e tools v1 do generation-core, gerado enquanto a equivalência com a geração antiga passava ([8277ca3](https://github.com/tklsn/deck/commit/8277ca3))
+
+#### ⚠️ Breaking Changes
+
+- ⚠️  D.E.C.K v2 ([6faa343](https://github.com/tklsn/deck/commit/6faa343))
+
+### ❤️ Contributors
+
+- Sidney Alex <silvercenturion2@gmail.com>
+
 ## v1.10.0
 
 [compare changes](https://github.com/tklsn/deck/compare/v1.8.0...v1.10.0)
