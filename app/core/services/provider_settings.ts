@@ -25,7 +25,9 @@ async function _encrypt(plaintext: string): Promise<string> {
 }
 
 async function _decrypt(ciphertext: string): Promise<string> {
-  if (typeof window !== "undefined" && window.electronAPI) {
+  // "djE" é o "v1…" do safeStorage em base64. Sem ele a chave foi salva em texto puro
+  // (o preload não carregava) e é usada como está até ser salva de novo.
+  if (typeof window !== "undefined" && window.electronAPI && ciphertext.startsWith("djE")) {
     return window.electronAPI.decryptString(ciphertext);
   }
   return ciphertext;

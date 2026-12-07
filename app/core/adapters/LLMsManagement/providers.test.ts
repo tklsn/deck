@@ -166,3 +166,17 @@ describe("preferências e teste de conexão", () => {
     }));
   });
 });
+
+describe("raciocínio no Ollama", () => {
+  it.each([["ollama", "none"], ["lmstudio", undefined]] as const)("%s envia reasoning_effort=%s", async (id, expected) => {
+    let sent: { reasoning_effort?: string } = {};
+    const provider = createLLMProvider(id, {
+      fetch: async (_input, init) => {
+        sent = JSON.parse(String(init?.body));
+        return Response.json({ id: "x", object: "chat.completion", created: 0, model: "m", choices: [{ index: 0, finish_reason: "stop", message: { role: "assistant", content: "ok" } }] });
+      },
+    });
+    await provider.chat([{ role: "user", content: "oi" }], "m");
+    expect(sent.reasoning_effort).toBe(expected);
+  });
+});

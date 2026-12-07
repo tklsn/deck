@@ -5,6 +5,7 @@ import { computed } from "vue";
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenuButton } from "@/components/ui/sidebar";
 import { useSidebar } from "@/components/ui/sidebar/utils";
 import { t } from "@/lib/i18n";
+import { isDesktopMac } from "@/lib/window";
 
 defineProps<{ count?: number }>();
 const mode = useColorMode({ emitAuto: true });
@@ -23,7 +24,7 @@ function closeAfterNavigation(event: MouseEvent) {
 
 <template>
   <Sidebar variant="inset">
-    <SidebarHeader class="px-0 pt-1 pb-0" @click="closeAfterNavigation">
+    <SidebarHeader class="px-0 pt-1 pb-0" :class="isDesktopMac && 'pt-10 [-webkit-app-region:drag] [&_a]:[-webkit-app-region:no-drag]'" @click="closeAfterNavigation">
       <slot name="brand">
         <RouterLink to="/" class="flex items-center gap-2 px-2 pt-1">
           <span class="grid size-8 place-items-center rounded-lg bg-primary text-primary-foreground"><Layers class="size-4" /></span>

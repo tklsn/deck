@@ -173,6 +173,17 @@ export function resolveBaseURL(id: ProviderId, baseURL?: string | null): string 
   return url.endsWith("/") ? url : `${url}/`;
 }
 
+// O Ollama liga o raciocínio por padrão: modelos como o qwen3.5 gastam o contexto inteiro
+// (4096 tokens) pensando e devolvem resposta vazia.
+function withoutReasoning(base?: typeof fetch): typeof fetch {
+  return (input, init) => {
+    if (typeof init?.body === "string") {
+      init = { ...init, body: JSON.stringify({ ...JSON.parse(init.body), reasoning_effort: "none" }) };
+    }
+    return (base ?? fetch)(input, init);
+  };
+}
+
 /** Cliente de geração do generation-core para um provedor do registro. */
 export function createLLMProvider(id: ProviderId, conn: ProviderConnection = {}): Provider {
   const def: ProviderDef = PROVIDERS[id];
@@ -185,6 +196,6 @@ export function createLLMProvider(id: ProviderId, conn: ProviderConnection = {})
     structuredMode: def.structuredMode,
     defaultHeaders: def.headers,
     normalizeModel: def.normalizeModel,
-    fetch: conn.fetch,
+    fetch: id === "ollama" ? withoutReasoning(conn.fetch) : conn.fetch,
   });
 }

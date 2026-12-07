@@ -213,6 +213,7 @@ async function exportMarkdown() {
               <Button v-if="next" as-child size="lg" class="ml-auto"><RouterLink :to="`${base}/${next.key}`">{{ t(next.label) }} →</RouterLink></Button>
             </nav>
           </template>
+          <p v-else-if="activeStatus === 'SUCCESS' && !activeEpic && !(inEpics && epics.length)" class="text-sm text-muted-foreground">{{ t('emptyDocument') }}</p>
           <EpicReader v-else-if="activeEpic" v-model:tab="epicTab" :epic="activeEpic.epic" :stories="activeEpic.stories" />
           <div v-else-if="inEpics && epics.length" class="max-w-[700px]">
             <p class="mb-3 text-[13px] text-muted-foreground">{{ t('epicsSummary', totals) }}</p>

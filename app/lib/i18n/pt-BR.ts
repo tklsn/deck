@@ -1,4 +1,9 @@
 export default {
+  minimize: "Minimizar",
+  maximize: "Maximizar",
+  restore: "Restaurar",
+  closeWindow: "Fechar janela",
+  emptyDocument: "Este documento está vazio. Use «Trocar modelo» para gerar o projeto de novo.",
   home: "Início",
   poweredBy: "powered by SofIA",
   startTitle: "Comece em dois passos",
