@@ -54,21 +54,6 @@ function createMainWindow() {
   });
 }
 
-// HTTP proxy for external API calls — bypasses CORS since main process is Node.js
-ipcMain.handle(
-  "http:get-json",
-  async (
-    _event,
-    url: string,
-    headers: Record<string, string>,
-  ): Promise<unknown> => {
-    const res = await fetch(url, { headers });
-    if (!res.ok)
-      throw new Error(`Request failed: ${res.status} ${res.statusText}`);
-    return res.json();
-  },
-);
-
 // Safe storage IPC handlers — encrypt/decrypt API keys using OS keychain
 ipcMain.handle("safe-storage:encrypt", (_event, plaintext: string): string => {
   if (!safeStorage.isEncryptionAvailable()) return plaintext;

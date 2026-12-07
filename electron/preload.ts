@@ -16,7 +16,4 @@ contextBridge.exposeInMainWorld("electronAPI", {
     ipcRenderer.invoke("safe-storage:encrypt", plaintext),
   decryptString: (ciphertext: string): Promise<string> =>
     ipcRenderer.invoke("safe-storage:decrypt", ciphertext),
-  // Performs HTTP GET via the main process (Node.js) to bypass CORS restrictions.
-  getJson: (url: string, headers: Record<string, string>): Promise<unknown> =>
-    ipcRenderer.invoke("http:get-json", url, headers),
 });
