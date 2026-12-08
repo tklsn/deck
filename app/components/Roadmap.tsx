@@ -1,15 +1,5 @@
-import {
-  CheckCircle2,
-  ChevronDown,
-  Circle,
-  Clock,
-  Globe,
-  Layers,
-  Rocket,
-  Zap,
-} from "@lucide/vue";
+import { CheckCircle2, ChevronDown, Circle, Clock, Globe, Layers, Rocket, Zap } from "@lucide/vue";
 import { ref } from "vue";
-const badgeBase = "inline-flex w-fit shrink-0 items-center justify-center gap-1 overflow-hidden whitespace-nowrap rounded-full border px-2 py-0.5 text-xs font-medium";
 
 const phases = [
   {
@@ -70,18 +60,15 @@ const phases = [
   },
 ];
 
-const statusMap: Record<string, { label: string; badgeCls: string }> = {
+const statusMap: Record<string, { label: string }> = {
   completed: {
     label: "Concluído",
-    badgeCls: "bg-zinc-900 text-zinc-50 border-transparent",
   },
   "in-progress": {
     label: "Em Progresso",
-    badgeCls: "bg-zinc-100 text-zinc-900 border-transparent",
   },
   upcoming: {
     label: "Em Breve",
-    badgeCls: "bg-transparent text-zinc-500 border-zinc-200",
   },
 };
 
@@ -110,9 +97,7 @@ export default function Roadmap() {
         <div class="mb-10">
           <span class={` border-transparent bg-transparent text-primary-foreground mb-3`}>Roadmap 2025</span>
           <h1 class="text-3xl font-bold tracking-tight ">Plano de Produto</h1>
-          <p class="text-sm  mt-1">
-            Acompanhe a evolução da plataforma trimestre a trimestre.
-          </p>
+          <p class="text-sm  mt-1">Acompanhe a evolução da plataforma trimestre a trimestre.</p>
         </div>
 
         {/* Timeline */}
@@ -123,7 +108,7 @@ export default function Roadmap() {
             const pct = Math.round((done / phase.items.length) * 100);
             const Icon = phase.icon;
             const isOpen = openId.value === phase.id;
-            const { label, badgeCls } = statusMap[phase.status]!;
+            const { label } = statusMap[phase.status]!;
 
             return (
               <div key={phase.id} class="flex gap-4">
@@ -147,13 +132,7 @@ export default function Roadmap() {
                     )}
                   </div>
                   {!isLast && (
-                    <div
-                      class={`w-0.5 flex-1 my-1 ${
-                        phase.status === "completed"
-                          ? "bg-zinc-900"
-                          : "bg-zinc-200"
-                      }`}
-                    />
+                    <div class={`w-0.5 flex-1 my-1 ${phase.status === "completed" ? "bg-zinc-900" : "bg-zinc-200"}`} />
                   )}
                 </div>
 
@@ -169,9 +148,7 @@ export default function Roadmap() {
                         <div class="flex items-center gap-2 flex-wrap">
                           <Icon class="w-4 h-4 text-zinc-400" />
                           <span class={` `}>{label}</span>
-                          <span class="text-xs text-zinc-400">
-                            {phase.quarter}
-                          </span>
+                          <span class="text-xs text-zinc-400">{phase.quarter}</span>
                         </div>
                         <ChevronDown
                           class={`w-4 h-4 text-zinc-400 shrink-0 transition-transform duration-200 ${
@@ -179,12 +156,8 @@ export default function Roadmap() {
                           }`}
                         />
                       </div>
-                      <h3 class="text-lg font-semibold text-zinc-900 mt-2 leading-tight">
-                        {phase.title}
-                      </h3>
-                      <p class="text-sm text-zinc-500 mt-0.5">
-                        {phase.subtitle}
-                      </p>
+                      <h3 class="text-lg font-semibold text-zinc-900 mt-2 leading-tight">{phase.title}</h3>
+                      <p class="text-sm text-zinc-500 mt-0.5">{phase.subtitle}</p>
                     </button>
 
                     {/* Collapsible Content */}
@@ -203,13 +176,7 @@ export default function Roadmap() {
                               ) : (
                                 <Circle class="w-4 h-4 text-zinc-300 shrink-0" />
                               )}
-                              <span
-                                class={
-                                  item.done ? "text-zinc-900" : "text-zinc-400"
-                                }
-                              >
-                                {item.label}
-                              </span>
+                              <span class={item.done ? "text-zinc-900" : "text-zinc-400"}>{item.label}</span>
                             </li>
                           ))}
                         </ul>
@@ -239,11 +206,7 @@ export default function Roadmap() {
             <div key={key} class="flex items-center gap-1.5">
               <span
                 class={`w-2 h-2 rounded-full ${
-                  key === "completed"
-                    ? "bg-zinc-900"
-                    : key === "in-progress"
-                      ? "bg-zinc-400"
-                      : "bg-zinc-300"
+                  key === "completed" ? "bg-zinc-900" : key === "in-progress" ? "bg-zinc-400" : "bg-zinc-300"
                 }`}
               />
               {l}

@@ -1,10 +1,7 @@
 import { liveQuery } from "dexie";
 import { ref, onUnmounted, type Ref } from "vue";
 
-export function useLiveQuery<T>(
-  querier: () => T | Promise<T>,
-  initialValue: T,
-): Ref<T> {
+export function useLiveQuery<T>(querier: () => T | Promise<T>, initialValue: T): Ref<T> {
   const result = ref(initialValue) as Ref<T>;
 
   const subscription = liveQuery(querier).subscribe({

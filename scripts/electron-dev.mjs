@@ -20,7 +20,13 @@ nuxt.once("exit", (code) => process.exit(code ?? 0));
 
 // Espera o servidor do Nuxt responder antes de abrir a janela.
 for (let i = 0; i < 120; i++) {
-  if (await fetch(url).then((r) => r.ok, () => false)) break;
+  if (
+    await fetch(url).then(
+      (r) => r.ok,
+      () => false,
+    )
+  )
+    break;
   await new Promise((r) => setTimeout(r, 500));
 }
 

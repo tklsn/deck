@@ -5,10 +5,7 @@ import type { UseCase } from "../_shared/Common";
 
 type EpicsRepository = EpicsRepositoryPort<StarterProjectEpic, StarterProjectEpicStatus>;
 
-export class GetEpicsByProjectId implements UseCase<
-  string,
-  StarterProjectEpic[]
-> {
+export class GetEpicsByProjectId implements UseCase<string, StarterProjectEpic[]> {
   private projectEpicRepository: EpicsRepository;
 
   constructor(projectEpicRepository: EpicsRepository) {

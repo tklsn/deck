@@ -6,21 +6,14 @@ interface GetUSByEpicIdInput {
   epicId: string;
 }
 
-export class GetUSByEpicId implements UseCase<
-  GetUSByEpicIdInput,
-  StarterProjectUserStory[]
-> {
+export class GetUSByEpicId implements UseCase<GetUSByEpicIdInput, StarterProjectUserStory[]> {
   private usRepository: UserStoriesRepositoryPort<StarterProjectUserStory>;
 
-  constructor(
-    usRepository: UserStoriesRepositoryPort<StarterProjectUserStory>,
-  ) {
+  constructor(usRepository: UserStoriesRepositoryPort<StarterProjectUserStory>) {
     this.usRepository = usRepository;
   }
 
-  async execute({
-    epicId,
-  }: GetUSByEpicIdInput): Promise<StarterProjectUserStory[]> {
+  async execute({ epicId }: GetUSByEpicIdInput): Promise<StarterProjectUserStory[]> {
     const result = await this.usRepository.listByEpicId(epicId);
 
     if (!result) {

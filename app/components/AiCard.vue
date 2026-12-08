@@ -28,12 +28,27 @@ const title = computed(() => {
       <component :is="local ? Monitor : Cloud" class="size-4 shrink-0 text-muted-foreground" />
       <div class="min-w-0 flex-1">
         <p class="truncate text-sm font-bold">{{ title }}</p>
-        <p class="text-xs text-muted-foreground">{{ t(local ? 'localHint' : 'cloudHint') }}</p>
+        <p class="text-xs text-muted-foreground">{{ t(local ? "localHint" : "cloudHint") }}</p>
       </div>
-      <Button type="button" variant="outlined" size="sm" :aria-expanded="open" @click="open = !open" class="[&_svg]:size-4"><Repeat />{{ t('change') }}</Button>
+      <Button
+        type="button"
+        variant="outlined"
+        size="sm"
+        :aria-expanded="open"
+        @click="open = !open"
+        class="[&_svg]:size-4"
+        ><Repeat />{{ t("change") }}</Button
+      >
     </div>
     <div v-show="open || (!detecting && !ready)" class="space-y-3 border-t p-5">
-      <ProviderModelSelect v-model:provider="provider" v-model:model="model" v-model:detecting="detecting" auto-detect :initial-provider="initialProvider" :initial-model="initialModel" />
+      <ProviderModelSelect
+        v-model:provider="provider"
+        v-model:model="model"
+        v-model:detecting="detecting"
+        auto-detect
+        :initial-provider="initialProvider"
+        :initial-model="initialModel"
+      />
     </div>
   </div>
 </template>

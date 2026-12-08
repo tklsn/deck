@@ -3,7 +3,9 @@ import { createLLMProvider } from "./providers";
 
 describe("OpenCode neste computador", () => {
   it("separa provedor e modelo, autentica e extrai o JSON da resposta", async () => {
-    let url = "", auth = "", body: { prompt: string; model: unknown } | undefined;
+    let url = "",
+      auth = "",
+      body: { prompt: string; model: unknown } | undefined;
     const provider = createLLMProvider("opencodeServer", {
       apiKey: "senha",
       fetch: async (input, init) => {
@@ -13,7 +15,11 @@ describe("OpenCode neste computador", () => {
         return Response.json({ data: { text: 'Aqui está:\n```json\n{"a":1}\n```' } });
       },
     });
-    const result = await provider.chatWithTool([{ role: "user", content: "oi" }], "opencode-go/x/y", { name: "t", description: "", parameters: { type: "object" } });
+    const result = await provider.chatWithTool([{ role: "user", content: "oi" }], "opencode-go/x/y", {
+      name: "t",
+      description: "",
+      parameters: { type: "object" },
+    });
     expect(result).toBe('{"a":1}');
     expect(url).toBe("http://127.0.0.1:4096/api/experimental/generate/text");
     expect(auth).toBe(`Basic ${btoa("opencode:senha")}`);

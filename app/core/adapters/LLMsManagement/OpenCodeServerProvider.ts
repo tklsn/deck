@@ -7,14 +7,19 @@ const TIMEOUT_MS = 300_000;
 async function call(baseURL: string, password: string, path: string, body?: unknown, fetcher?: typeof fetch) {
   const response = await (fetcher ?? fetch)(baseURL + path, {
     method: body ? "POST" : "GET",
-    headers: { Authorization: `Basic ${btoa(`opencode:${password}`)}`, ...(body ? { "Content-Type": "application/json" } : {}) },
+    headers: {
+      Authorization: `Basic ${btoa(`opencode:${password}`)}`,
+      ...(body ? { "Content-Type": "application/json" } : {}),
+    },
     body: body ? JSON.stringify(body) : undefined,
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
   const json = await response.json().catch(() => ({}));
   if (!response.ok) {
     // O servidor responde 502 e põe o status do provedor no corpo.
-    throw Object.assign(new Error(json.message ?? `HTTP ${response.status}`), { status: json.status ?? response.status });
+    throw Object.assign(new Error(json.message ?? `HTTP ${response.status}`), {
+      status: json.status ?? response.status,
+    });
   }
   return json.data;
 }

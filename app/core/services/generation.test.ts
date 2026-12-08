@@ -1,7 +1,14 @@
 import { MockProvider, createState, exampleFromSchema, type MockCall } from "@tklsn/generation-core";
 import { beforeEach, describe, expect, it } from "vitest";
 import { starterProjectDB as db } from "../database/StarterProjectDB";
-import { exportProjectJson, generateProject, importProjectJson, loadState, resetProjectGeneration, saveState } from "./generation";
+import {
+  exportProjectJson,
+  generateProject,
+  importProjectJson,
+  loadState,
+  resetProjectGeneration,
+  saveState,
+} from "./generation";
 
 const valid = (call: MockCall, extra: object = {}) =>
   JSON.stringify({ ...(exampleFromSchema(call.tool!.parameters) as object), ...extra });
@@ -19,8 +26,21 @@ const twoEpics = (call: MockCall) =>
 
 /** Cria um projeto como a tela de criação faz (registro + status PENDING). */
 async function newProject(): Promise<string> {
-  const state = createState({ title: "App", prompt: "uma ideia", language: "pt-BR", provider: "ollama", model: "llama" });
-  for (const k of ["expandedPrompt", "requirementDocument", "projectPlan", "projectScope", "projectArchitecture", "epics"] as const) {
+  const state = createState({
+    title: "App",
+    prompt: "uma ideia",
+    language: "pt-BR",
+    provider: "ollama",
+    model: "llama",
+  });
+  for (const k of [
+    "expandedPrompt",
+    "requirementDocument",
+    "projectPlan",
+    "projectScope",
+    "projectArchitecture",
+    "epics",
+  ] as const) {
     state.status[k] = "PENDING";
   }
   await saveState(state);
@@ -40,16 +60,29 @@ describe("generateProject (pacote + Dexie)", () => {
     await generateProject(id, new MockProvider(twoEpics));
 
     const project = await db.starterProjects.get(id);
-    for (const k of ["expandedPrompt", "requirementDocument", "projectPlan", "projectScope", "projectArchitecture"] as const) {
+    for (const k of [
+      "expandedPrompt",
+      "requirementDocument",
+      "projectPlan",
+      "projectScope",
+      "projectArchitecture",
+    ] as const) {
       expect(project?.[k], k).toBeTruthy();
     }
-    expect(await statusOf(id)).toMatchObject({ expandedPrompt: "SUCCESS", projectArchitecture: "SUCCESS", epics: "SUCCESS" });
+    expect(await statusOf(id)).toMatchObject({
+      expandedPrompt: "SUCCESS",
+      projectArchitecture: "SUCCESS",
+      epics: "SUCCESS",
+    });
 
     const epics = (await epicsOf(id)).sort((a, b) => +a.createdAt! - +b.createdAt!);
     expect(epics.map((e) => e.name)).toEqual(["A", "B"]); // ordem preservada
     for (const epic of epics) {
       expect(epic.bdd).toBeTruthy();
-      expect(await db.starterProjectEpicStatuses.where("epicId").equals(epic.id).first()).toMatchObject({ bdd: "SUCCESS", userStories: "SUCCESS" });
+      expect(await db.starterProjectEpicStatuses.where("epicId").equals(epic.id).first()).toMatchObject({
+        bdd: "SUCCESS",
+        userStories: "SUCCESS",
+      });
       expect(await db.starterProjectUserStories.where("epicId").equals(epic.id).count()).toBeGreaterThan(0);
     }
   });
@@ -57,13 +90,16 @@ describe("generateProject (pacote + Dexie)", () => {
   it("falha marca FAILURE e limpa o texto parcial; 'Tentar novamente' com outro provedor continua de onde parou", async () => {
     const id = await newProject();
     const failing = new MockProvider((call) => {
-      if (call.tool!.name === "generate_project_plan" || call.tool!.name.includes("plan")) throw new Error("sem modelo");
+      if (call.tool!.name === "generate_project_plan" || call.tool!.name.includes("plan"))
+        throw new Error("sem modelo");
       return twoEpics(call);
     });
     await generateProject(id, failing);
 
     const status = await statusOf(id);
-    const failed = Object.entries(status ?? {}).filter(([, v]) => v === "FAILURE").map(([k]) => k);
+    const failed = Object.entries(status ?? {})
+      .filter(([, v]) => v === "FAILURE")
+      .map(([k]) => k);
     expect(failed).toHaveLength(1);
     const project = await db.starterProjects.get(id);
     expect(project?.[failed[0] as "projectPlan"]).toBeFalsy();
@@ -142,7 +178,8 @@ describe("exportar / importar projeto (.json)", () => {
     expect(newId).not.toBe(id);
 
     const after = await loadState(newId);
-    const strip = (s: object) => JSON.parse(JSON.stringify(s, (k, v) => (k === "id" || k === "originalId" ? undefined : v)));
+    const strip = (s: object) =>
+      JSON.parse(JSON.stringify(s, (k, v) => (k === "id" || k === "originalId" ? undefined : v)));
     expect(strip(after)).toEqual(strip(before));
     expect(await db.starterProjects.count()).toBe(2);
     expect((await db.starterProjects.get(newId))?.userId).toBe("local");

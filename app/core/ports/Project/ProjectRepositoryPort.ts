@@ -7,10 +7,6 @@ export interface ProjectRepositoryPort<B, S> {
   delete: (id: string) => Promise<void> | Promise<B>;
   list: () => Promise<B[]>;
   listByUserId: (userId: string) => Promise<B[]>;
-  updateStatus: (
-    project: B,
-    keyOnProject: string,
-    status: AIStatus,
-  ) => Promise<S>;
+  updateStatus: (project: B, keyOnProject: string, status: AIStatus) => Promise<S>;
   getStatus: (id: string) => Promise<S>;
 }

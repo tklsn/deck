@@ -52,26 +52,49 @@ async function save(regenerate: boolean, resume = true) {
 </script>
 
 <template>
-  <Modal v-model:open="visible" :title="t('projectModel')" :dismissible="!saving" :hide-close="saving" class="deck-fobos-muted">
+  <Modal
+    v-model:open="visible"
+    :title="t('projectModel')"
+    :dismissible="!saving"
+    :hide-close="saving"
+    class="deck-fobos-muted"
+  >
     <div class="space-y-4">
-      <ProviderModelSelect v-if="open" v-model:provider="provider" v-model:model="model" v-model:detecting="detecting" auto-detect :initial-provider="isProviderId(project.provider) ? project.provider : undefined" :initial-model="project.model" />
-      <p v-if="busy" role="status" class="text-sm text-muted-foreground">{{ t('waitForGeneration') }}</p>
+      <ProviderModelSelect
+        v-if="open"
+        v-model:provider="provider"
+        v-model:model="model"
+        v-model:detecting="detecting"
+        auto-detect
+        :initial-provider="isProviderId(project.provider) ? project.provider : undefined"
+        :initial-model="project.model"
+      />
+      <p v-if="busy" role="status" class="text-sm text-muted-foreground">{{ t("waitForGeneration") }}</p>
       <p v-if="error" role="alert" class="text-sm text-danger">{{ error }}</p>
       <div class="grid gap-2 pt-2">
-        <Button :disabled="!ready" @click="save(false)">{{ t('saveAndResume') }}</Button>
-        <Button variant="ghost" :disabled="!ready" @click="save(false, false)">{{ t('saveOnly') }}</Button>
+        <Button :disabled="!ready" @click="save(false)">{{ t("saveAndResume") }}</Button>
+        <Button variant="ghost" :disabled="!ready" @click="save(false, false)">{{ t("saveOnly") }}</Button>
       </div>
       <section class="flex items-center justify-between gap-4 border-t pt-4">
         <div>
-          <p class="text-sm font-bold">{{ t('regenerate') }}</p>
-          <p class="text-xs text-muted-foreground">{{ t('regenerateDescription') }}</p>
+          <p class="text-sm font-bold">{{ t("regenerate") }}</p>
+          <p class="text-xs text-muted-foreground">{{ t("regenerateDescription") }}</p>
         </div>
-        <Button v-if="!confirm" variant="dangerOutlined" :disabled="!ready" @click="confirm = true" class="[&_svg]:size-4"><RefreshCw />{{ t('regenerate') }}</Button>
-        <Button v-else variant="dangerOutlined" :disabled="!ready" @click="save(true)">{{ t('confirmRegenerate') }}</Button>
+        <Button
+          v-if="!confirm"
+          variant="dangerOutlined"
+          :disabled="!ready"
+          @click="confirm = true"
+          class="[&_svg]:size-4"
+          ><RefreshCw />{{ t("regenerate") }}</Button
+        >
+        <Button v-else variant="dangerOutlined" :disabled="!ready" @click="save(true)">{{
+          t("confirmRegenerate")
+        }}</Button>
       </section>
     </div>
     <template #footer>
-      <Button variant="ghost" :disabled="saving" @click="toggle(false)">{{ t('cancel') }}</Button>
+      <Button variant="ghost" :disabled="saving" @click="toggle(false)">{{ t("cancel") }}</Button>
     </template>
   </Modal>
 </template>

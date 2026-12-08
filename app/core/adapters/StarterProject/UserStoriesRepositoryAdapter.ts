@@ -9,9 +9,7 @@ export class UserStoriesRepositoryAdapter implements UserStoriesRepositoryPort<S
     this.db = db;
   }
 
-  async save(
-    userStory: StarterProjectUserStory,
-  ): Promise<StarterProjectUserStory> {
+  async save(userStory: StarterProjectUserStory): Promise<StarterProjectUserStory> {
     const { id: _, ...rest } = userStory;
     const id = crypto.randomUUID();
     const now = new Date();
@@ -25,9 +23,7 @@ export class UserStoriesRepositoryAdapter implements UserStoriesRepositoryPort<S
     return (await this.db.starterProjectUserStories.get(id)) ?? null;
   }
 
-  async update(
-    userStory: StarterProjectUserStory,
-  ): Promise<StarterProjectUserStory> {
+  async update(userStory: StarterProjectUserStory): Promise<StarterProjectUserStory> {
     const updated = {
       ...userStory,
       updatedAt: new Date(),
@@ -45,9 +41,6 @@ export class UserStoriesRepositoryAdapter implements UserStoriesRepositoryPort<S
   }
 
   async listByEpicId(epicId: string): Promise<StarterProjectUserStory[]> {
-    return await this.db.starterProjectUserStories
-      .where("epicId")
-      .equals(epicId)
-      .toArray();
+    return await this.db.starterProjectUserStories.where("epicId").equals(epicId).toArray();
   }
 }

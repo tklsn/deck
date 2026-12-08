@@ -7,10 +7,6 @@ export interface EpicsRepositoryPort<B, S> {
   delete: (id: string) => Promise<void> | Promise<B>;
   list: () => Promise<B[]>;
   listByProjectId: (userId: string) => Promise<B[]>;
-  updateStatus: (
-    epic: B,
-    keyOnEpic: string,
-    status: AIStatus,
-  ) => Promise<S>;
+  updateStatus: (epic: B, keyOnEpic: string, status: AIStatus) => Promise<S>;
   getStatus: (id: string) => Promise<S>;
 }

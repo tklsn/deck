@@ -21,12 +21,16 @@ export function parseFeatures(raw?: string): Feature[] {
     return features.flatMap((feature) => {
       if (typeof feature?.name !== "string" || !Array.isArray(feature.scenarios)) return [];
       const scenarios = feature.scenarios.flatMap((scenario: (Partial<Scenario> & { then?: unknown }) | null) =>
-        typeof scenario?.title === "string" ? [{
-          title: scenario.title,
-          given: textList(scenario.given),
-          when: textList(scenario.when),
-          outcomes: textList(scenario.then),
-        }] : [],
+        typeof scenario?.title === "string"
+          ? [
+              {
+                title: scenario.title,
+                given: textList(scenario.given),
+                when: textList(scenario.when),
+                outcomes: textList(scenario.then),
+              },
+            ]
+          : [],
       );
       return [{ name: feature.name, scenarios }];
     });

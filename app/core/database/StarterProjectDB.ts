@@ -1,7 +1,7 @@
-import Dexie, { type EntityTable } from 'dexie';
-import type { AIStatus } from '../domain/AIStatus';
-import type { GenerationErrorInfo } from '../domain/GenerationErrorInfo';
-import type { TaskStatus } from '../domain/TaskStatus';
+import Dexie, { type EntityTable } from "dexie";
+import type { AIStatus } from "../domain/AIStatus";
+import type { GenerationErrorInfo } from "../domain/GenerationErrorInfo";
+import type { TaskStatus } from "../domain/TaskStatus";
 
 export interface StarterProjectRecord {
   id: string;
@@ -67,26 +67,26 @@ export interface StarterProjectUserStoryRecord {
   updatedAt?: Date;
 }
 
-export const starterProjectDB = new Dexie('StarterProjectDB') as Dexie & {
-  starterProjects: EntityTable<StarterProjectRecord, 'id'>;
-  starterProjectStatuses: EntityTable<StarterProjectStatusRecord, 'id'>;
-  starterProjectEpics: EntityTable<StarterProjectEpicRecord, 'id'>;
-  starterProjectEpicStatuses: EntityTable<StarterProjectEpicStatusRecord, 'id'>;
-  starterProjectUserStories: EntityTable<StarterProjectUserStoryRecord, 'id'>;
+export const starterProjectDB = new Dexie("StarterProjectDB") as Dexie & {
+  starterProjects: EntityTable<StarterProjectRecord, "id">;
+  starterProjectStatuses: EntityTable<StarterProjectStatusRecord, "id">;
+  starterProjectEpics: EntityTable<StarterProjectEpicRecord, "id">;
+  starterProjectEpicStatuses: EntityTable<StarterProjectEpicStatusRecord, "id">;
+  starterProjectUserStories: EntityTable<StarterProjectUserStoryRecord, "id">;
 };
 
 starterProjectDB.version(1).stores({
-  starterProjects: 'id, userId',
-  starterProjectStatuses: 'id, projectId',
-  starterProjectEpics: 'id, projectId',
-  starterProjectEpicStatuses: 'id, epicId',
-  starterProjectUserStories: 'id, epicId',
+  starterProjects: "id, userId",
+  starterProjectStatuses: "id, projectId",
+  starterProjectEpics: "id, projectId",
+  starterProjectEpicStatuses: "id, epicId",
+  starterProjectUserStories: "id, epicId",
 });
 
 starterProjectDB.version(2).stores({
-  starterProjects: 'id, userId',
-  starterProjectStatuses: 'id, &projectId',
-  starterProjectEpics: 'id, projectId',
-  starterProjectEpicStatuses: 'id, &epicId',
-  starterProjectUserStories: 'id, epicId',
+  starterProjects: "id, userId",
+  starterProjectStatuses: "id, &projectId",
+  starterProjectEpics: "id, projectId",
+  starterProjectEpicStatuses: "id, &epicId",
+  starterProjectUserStories: "id, epicId",
 });

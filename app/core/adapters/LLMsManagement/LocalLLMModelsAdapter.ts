@@ -1,8 +1,5 @@
 import OpenAI from "openai";
-import type {
-  LocalLLMModel,
-  LocalLLMModelsPort,
-} from "../../ports/UtilsAndLLMs/LocalLLMModelsPort";
+import type { LocalLLMModel, LocalLLMModelsPort } from "../../ports/UtilsAndLLMs/LocalLLMModelsPort";
 import { resolveBaseURL, type ProviderId } from "./providers";
 
 export interface LocalLLMConfig {

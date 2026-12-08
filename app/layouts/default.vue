@@ -23,7 +23,12 @@ const title = computed(() => {
 <template>
   <div class="flex h-svh w-full overflow-hidden bg-sidebar">
     <AppSidebar :count="count" />
-    <main :class="['relative m-2 flex min-w-0 flex-1 flex-col overflow-hidden rounded-[12px] border bg-background shadow-sm', open ? 'ml-0' : 'ml-2']">
+    <main
+      :class="[
+        'relative m-2 flex min-w-0 flex-1 flex-col overflow-hidden rounded-[12px] border bg-background shadow-sm',
+        open ? 'ml-0' : 'ml-2',
+      ]"
+    >
       <ShellHeader :title="title" />
       <div class="flex min-h-0 flex-1 flex-col overflow-y-auto"><slot /></div>
     </main>

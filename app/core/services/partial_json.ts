@@ -57,7 +57,5 @@ export function parsePartialJson(raw: string): JsonRecord | null {
   }
 
   const parsed = candidates.find((c) => c !== undefined);
-  return parsed && typeof parsed === "object" && !Array.isArray(parsed)
-    ? (parsed as JsonRecord)
-    : null;
+  return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? (parsed as JsonRecord) : null;
 }

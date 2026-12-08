@@ -4,10 +4,7 @@ import type { StarterProject } from "../../domain/StarterProject/StarterProject"
 import type { StarterProjectStatus } from "../../domain/StarterProject/StarterProjectStatus";
 import type { ProjectRepositoryPort } from "../../ports/Project/ProjectRepositoryPort";
 
-export class ProjectRepositoryAdapter implements ProjectRepositoryPort<
-  StarterProject,
-  StarterProjectStatus
-> {
+export class ProjectRepositoryAdapter implements ProjectRepositoryPort<StarterProject, StarterProjectStatus> {
   private db: typeof starterProjectDB;
 
   constructor() {
@@ -44,14 +41,8 @@ export class ProjectRepositoryAdapter implements ProjectRepositoryPort<
     const record = await this.db.starterProjects.get(id);
     if (!record) return null;
 
-    const projectStatus = await this.db.starterProjectStatuses
-      .where("projectId")
-      .equals(id)
-      .first();
-    const epics = await this.db.starterProjectEpics
-      .where("projectId")
-      .equals(id)
-      .toArray();
+    const projectStatus = await this.db.starterProjectStatuses.where("projectId").equals(id).first();
+    const epics = await this.db.starterProjectEpics.where("projectId").equals(id).toArray();
 
     return { ...record, projectStatus, epics };
   }
@@ -67,27 +58,15 @@ export class ProjectRepositoryAdapter implements ProjectRepositoryPort<
 
   async delete(id: string): Promise<void> {
     await this.db.transaction("rw", this.db.tables, async () => {
-      const epics = await this.db.starterProjectEpics
-        .where("projectId")
-        .equals(id)
-        .toArray();
+      const epics = await this.db.starterProjectEpics.where("projectId").equals(id).toArray();
 
       for (const epic of epics) {
-        await this.db.starterProjectEpicStatuses
-          .where("epicId")
-          .equals(epic.id)
-          .delete();
-        await this.db.starterProjectUserStories
-          .where("epicId")
-          .equals(epic.id)
-          .delete();
+        await this.db.starterProjectEpicStatuses.where("epicId").equals(epic.id).delete();
+        await this.db.starterProjectUserStories.where("epicId").equals(epic.id).delete();
       }
       await this.db.starterProjectEpics.where("projectId").equals(id).delete();
 
-      const status = await this.db.starterProjectStatuses
-        .where("projectId")
-        .equals(id)
-        .first();
+      const status = await this.db.starterProjectStatuses.where("projectId").equals(id).first();
       if (status?.id) {
         await this.db.starterProjectStatuses.delete(status.id);
       }
@@ -101,10 +80,7 @@ export class ProjectRepositoryAdapter implements ProjectRepositoryPort<
   }
 
   async listByUserId(userId: string): Promise<StarterProject[]> {
-    return await this.db.starterProjects
-      .where("userId")
-      .equals(userId)
-      .toArray();
+    return await this.db.starterProjects.where("userId").equals(userId).toArray();
   }
 
   async __updateStatus(
@@ -117,25 +93,16 @@ export class ProjectRepositoryAdapter implements ProjectRepositoryPort<
       [keyOnProject]: status,
       updatedAt: new Date(),
     };
-    await this.db.starterProjectStatuses.put(
-      updated as StarterProjectStatus & { id: string; projectId: string },
-    );
+    await this.db.starterProjectStatuses.put(updated as StarterProjectStatus & { id: string; projectId: string });
     return updated;
   }
 
-  async updateStatus(
-    project: StarterProject,
-    keyOnProject: string,
-    status: AIStatus,
-  ): Promise<StarterProjectStatus> {
+  async updateStatus(project: StarterProject, keyOnProject: string, status: AIStatus): Promise<StarterProjectStatus> {
     if (!project.projectStatus) throw new Error("Missing projectStatus");
     return this.__updateStatus(project.projectStatus, keyOnProject, status);
   }
 
   async getStatus(id: string): Promise<StarterProjectStatus> {
-    return (await this.db.starterProjectStatuses
-      .where("projectId")
-      .equals(id)
-      .first()) as StarterProjectStatus;
+    return (await this.db.starterProjectStatuses.where("projectId").equals(id).first()) as StarterProjectStatus;
   }
 }

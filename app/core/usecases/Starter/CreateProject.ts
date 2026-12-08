@@ -3,21 +3,10 @@ import type { StarterProjectStatus } from "../../domain/StarterProject/StarterPr
 import type { ProjectRepositoryPort } from "../../ports/Project/ProjectRepositoryPort";
 import type { UseCase } from "../_shared/Common";
 
-export class CreateStarterProject implements UseCase<
-  StarterProject,
-  StarterProject
-> {
-  private projectRepository: ProjectRepositoryPort<
-    StarterProject,
-    StarterProjectStatus
-  >;
+export class CreateStarterProject implements UseCase<StarterProject, StarterProject> {
+  private projectRepository: ProjectRepositoryPort<StarterProject, StarterProjectStatus>;
 
-  constructor(
-    projectRepository: ProjectRepositoryPort<
-      StarterProject,
-      StarterProjectStatus
-    >,
-  ) {
+  constructor(projectRepository: ProjectRepositoryPort<StarterProject, StarterProjectStatus>) {
     this.projectRepository = projectRepository;
   }
 

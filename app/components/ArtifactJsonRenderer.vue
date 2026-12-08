@@ -12,12 +12,15 @@ const PRIORITY_CLASS: Record<string, string> = {
   média: "border-transparent bg-secondary text-secondary-foreground",
   baixa: "border-transparent bg-primary text-primary-foreground",
 };
-const BADGE = "inline-flex w-fit shrink-0 items-center justify-center gap-1 overflow-hidden whitespace-nowrap rounded-full border px-2 py-0.5 text-xs font-medium";
+const BADGE =
+  "inline-flex w-fit shrink-0 items-center justify-center gap-1 overflow-hidden whitespace-nowrap rounded-full border px-2 py-0.5 text-xs font-medium";
 const BADGE_SECONDARY = "border-transparent bg-secondary text-secondary-foreground";
 const BADGE_OUTLINE = "border-border text-foreground";
 
 type JsonValue = string | number | boolean | null | JsonValue[] | JsonObject;
-interface JsonObject { [key: string]: JsonValue }
+interface JsonObject {
+  [key: string]: JsonValue;
+}
 
 const parsed = computed<JsonObject | null>(() => {
   try {
@@ -63,7 +66,9 @@ function itemText(item: JsonObject): string {
 
     <template v-for="[key, value] in fields" :key="key">
       <!-- Skip empty values -->
-      <template v-if="value !== null && value !== undefined && value !== '' && !(Array.isArray(value) && value.length === 0)">
+      <template
+        v-if="value !== null && value !== undefined && value !== '' && !(Array.isArray(value) && value.length === 0)"
+      >
         <section class="space-y-3">
           <h3 v-if="fieldLabel(key)" class="text-[17px] font-bold">
             {{ fieldLabel(key) }}
@@ -90,10 +95,13 @@ function itemText(item: JsonObject): string {
             >
               <!-- id + badges row -->
               <div v-if="item['id'] || item['priority'] || item['category']" class="flex items-center gap-2 flex-wrap">
-                <span v-if="item['id']" class="font-mono text-xs font-semibold text-muted-foreground">{{ item["id"] }}</span>
+                <span v-if="item['id']" class="font-mono text-xs font-semibold text-muted-foreground">{{
+                  item["id"]
+                }}</span>
                 <span
                   v-if="item['priority']"
-                  :class="[BADGE, PRIORITY_CLASS[item['priority'] as string] ?? PRIORITY_CLASS.baixa]">{{ item["priority"] }}
+                  :class="[BADGE, PRIORITY_CLASS[item['priority'] as string] ?? PRIORITY_CLASS.baixa]"
+                  >{{ item["priority"] }}
                 </span>
                 <span v-if="item['category']" :class="[BADGE, BADGE_SECONDARY]">
                   {{ item["category"] }}

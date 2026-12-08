@@ -109,17 +109,23 @@ export async function saveState(
       if (value !== undefined) docs[kind] = value;
       else if (state.status[kind] === "DOING" && existing?.[kind]) docs[kind] = existing[kind];
     }
-    const { expandedPrompt: _a, requirementDocument: _b, projectPlan: _c, projectScope: _d, projectArchitecture: _e, ...base } =
-      existing ?? {
-        id: state.id,
-        userId,
-        title: state.title,
-        prompt: state.prompt,
-        lang: state.language,
-        provider: state.provider,
-        model: state.model,
-        createdAt: new Date(state.createdAt),
-      };
+    const {
+      expandedPrompt: _a,
+      requirementDocument: _b,
+      projectPlan: _c,
+      projectScope: _d,
+      projectArchitecture: _e,
+      ...base
+    } = existing ?? {
+      id: state.id,
+      userId,
+      title: state.title,
+      prompt: state.prompt,
+      lang: state.language,
+      provider: state.provider,
+      model: state.model,
+      createdAt: new Date(state.createdAt),
+    };
     await db.starterProjects.put({ ...base, ...docs, updatedAt: now });
 
     const status = await db.starterProjectStatuses.where("projectId").equals(state.id).first();
@@ -127,7 +133,9 @@ export async function saveState(
       ...status,
       ...(state.status as Record<string, AIStatus>),
       // Só os motivos de artefatos que ainda estão com erro no estado.
-      errors: Object.fromEntries(Object.keys(state.errors).flatMap((key) => (reasons[key] ? [[key, reasons[key]]] : []))),
+      errors: Object.fromEntries(
+        Object.keys(state.errors).flatMap((key) => (reasons[key] ? [[key, reasons[key]]] : [])),
+      ),
       id: status?.id ?? crypto.randomUUID(),
       projectId: state.id,
       createdAt: status?.createdAt ?? now,
@@ -223,7 +231,8 @@ export async function generateProject(projectId: string, provider?: Provider): P
     enqueue(async () => {
       for (const [kind, text] of entries) {
         // Só grava se o documento ainda está em geração (senão o final já foi gravado).
-        if (state.status[kind] === "DOING") await db.starterProjects.update(projectId, { [kind]: text, updatedAt: new Date() });
+        if (state.status[kind] === "DOING")
+          await db.starterProjects.update(projectId, { [kind]: text, updatedAt: new Date() });
       }
     });
   };

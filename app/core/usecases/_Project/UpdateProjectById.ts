@@ -6,10 +6,7 @@ interface UpdateProjectByIdInput<S> {
   payload: S;
 }
 
-export class UpdateProjectById<S, B> implements UseCase<
-  UpdateProjectByIdInput<S>,
-  S
-> {
+export class UpdateProjectById<S, B> implements UseCase<UpdateProjectByIdInput<S>, S> {
   private projectRepository: ProjectRepositoryPort<S, B>;
 
   constructor(projectRepository: ProjectRepositoryPort<S, B>) {

@@ -55,8 +55,7 @@ export async function loadApiKeysFromStorage(): Promise<void> {
 /** Synchronous read — safe after loadApiKeysFromStorage() has resolved. */
 export function getApiKey(provider: string): string | null {
   // Workers: read from the in-memory store injected via loadApiKeys().
-  if (_memoryStore[provider] !== undefined)
-    return _memoryStore[provider] || null;
+  if (_memoryStore[provider] !== undefined) return _memoryStore[provider] || null;
   // Renderer: read from the decrypted cache.
   return _decryptedCache.get(provider) ?? null;
 }
@@ -121,7 +120,7 @@ export function loadBaseUrls(urls: Record<string, string | null>): void {
 const MODEL_PREFIX = "provider_settings:defaultModel:";
 
 export function getDefaultModel(provider: string): string {
-  return _hasLocalStorage() ? localStorage.getItem(MODEL_PREFIX + provider) ?? "" : "";
+  return _hasLocalStorage() ? (localStorage.getItem(MODEL_PREFIX + provider) ?? "") : "";
 }
 
 export function setDefaultModel(provider: string, model: string): void {
