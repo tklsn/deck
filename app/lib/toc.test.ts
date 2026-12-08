@@ -18,7 +18,12 @@ describe("itemLabel", () => {
     expect(itemLabel({ name: "API", description: "texto" })).toBe("API");
   });
   it("sem título, usa o começo da descrição", () => {
-    expect(itemLabel({ id: "RF-02", description: "**Lembrete** na véspera da consulta marcada pelo paciente na recepção" }, 20)).toBe("RF-02 · Lembrete na véspera…");
+    expect(
+      itemLabel(
+        { id: "RF-02", description: "**Lembrete** na véspera da consulta marcada pelo paciente na recepção" },
+        20,
+      ),
+    ).toBe("RF-02 · Lembrete na véspera…");
   });
   it("sem nada, não entra no índice", () => {
     expect(itemLabel({ priority: "alta" })).toBeUndefined();

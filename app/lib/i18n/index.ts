@@ -12,10 +12,7 @@ const catalogs: Partial<Record<string, Catalog>> = { "pt-BR": ptBR };
 const messages = catalogs[locale] ?? ptBR;
 
 export function t(key: MessageKey, values: Record<string, string | number> = {}): string {
-  return messages[key].replace(
-    /\{(\w+)\}/g,
-    (placeholder, name: string) => String(values[name] ?? placeholder),
-  );
+  return messages[key].replace(/\{(\w+)\}/g, (placeholder, name: string) => String(values[name] ?? placeholder));
 }
 
 export function fieldLabel(key: string): string {

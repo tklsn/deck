@@ -5,10 +5,7 @@ interface DeleteProjectByIdInput {
   id: string;
 }
 
-export class DeleteProjectById<S, B> implements UseCase<
-  DeleteProjectByIdInput,
-  void
-> {
+export class DeleteProjectById<S, B> implements UseCase<DeleteProjectByIdInput, void> {
   private projectRepository: ProjectRepositoryPort<S, B>;
 
   constructor(projectRepository: ProjectRepositoryPort<S, B>) {

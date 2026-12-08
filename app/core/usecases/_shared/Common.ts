@@ -1,5 +1,5 @@
 export interface UseCase<I, O> {
-  execute: (input: I) => Promise<O> | Promise<void>
+  execute: (input: I) => Promise<O> | Promise<void>;
 }
 
 export function langInstruction(lang: string): string {

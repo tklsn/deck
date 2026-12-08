@@ -4,10 +4,7 @@ import type { StarterProjectEpic } from "../../domain/StarterProject/StarterProj
 import type { StarterProjectEpicStatus } from "../../domain/StarterProject/StarterProjectEpicStatus";
 import type { EpicsRepositoryPort } from "../../ports/Project/EpicsRepositoryPort";
 
-export class EpicsRepositoryAdapter implements EpicsRepositoryPort<
-  StarterProjectEpic,
-  StarterProjectEpicStatus
-> {
+export class EpicsRepositoryAdapter implements EpicsRepositoryPort<StarterProjectEpic, StarterProjectEpicStatus> {
   private db: typeof starterProjectDB;
 
   constructor() {
@@ -41,14 +38,8 @@ export class EpicsRepositoryAdapter implements EpicsRepositoryPort<
     const record = await this.db.starterProjectEpics.get(id);
     if (!record) return null;
 
-    const epicStatus = await this.db.starterProjectEpicStatuses
-      .where("epicId")
-      .equals(id)
-      .first();
-    const userStories = await this.db.starterProjectUserStories
-      .where("epicId")
-      .equals(id)
-      .toArray();
+    const epicStatus = await this.db.starterProjectEpicStatuses.where("epicId").equals(id).first();
+    const userStories = await this.db.starterProjectUserStories.where("epicId").equals(id).toArray();
 
     return { ...record, epicStatus, userStories };
   }
@@ -63,10 +54,7 @@ export class EpicsRepositoryAdapter implements EpicsRepositoryPort<
   }
 
   async delete(id: string): Promise<void> {
-    const status = await this.db.starterProjectEpicStatuses
-      .where("epicId")
-      .equals(id)
-      .first();
+    const status = await this.db.starterProjectEpicStatuses.where("epicId").equals(id).first();
     if (status?.id) {
       await this.db.starterProjectEpicStatuses.delete(status.id);
     }
@@ -79,20 +67,11 @@ export class EpicsRepositoryAdapter implements EpicsRepositoryPort<
   }
 
   async listByProjectId(projectId: string): Promise<StarterProjectEpic[]> {
-    const epics = await this.db.starterProjectEpics
-      .where("projectId")
-      .equals(projectId)
-      .toArray();
+    const epics = await this.db.starterProjectEpics.where("projectId").equals(projectId).toArray();
     return Promise.all(
       epics.map(async (epic) => {
-        const epicStatus = await this.db.starterProjectEpicStatuses
-          .where("epicId")
-          .equals(epic.id)
-          .first();
-        const userStories = await this.db.starterProjectUserStories
-          .where("epicId")
-          .equals(epic.id)
-          .toArray();
+        const epicStatus = await this.db.starterProjectEpicStatuses.where("epicId").equals(epic.id).first();
+        const userStories = await this.db.starterProjectUserStories.where("epicId").equals(epic.id).toArray();
         return { ...epic, epicStatus, userStories };
       }),
     );
@@ -109,25 +88,16 @@ export class EpicsRepositoryAdapter implements EpicsRepositoryPort<
       [keyOnEpic]: status,
       updatedAt: new Date(),
     };
-    await this.db.starterProjectEpicStatuses.put(
-      updated as StarterProjectEpicStatus & { id: string; epicId: string },
-    );
+    await this.db.starterProjectEpicStatuses.put(updated as StarterProjectEpicStatus & { id: string; epicId: string });
     return updated;
   }
 
-  async updateStatus(
-    epic: StarterProjectEpic,
-    keyOnEpic: string,
-    status: AIStatus,
-  ): Promise<StarterProjectEpicStatus> {
+  async updateStatus(epic: StarterProjectEpic, keyOnEpic: string, status: AIStatus): Promise<StarterProjectEpicStatus> {
     if (!epic.epicStatus) throw new Error("Missing epicStatus");
     return this.__updateStatus(epic.epicStatus, keyOnEpic, status);
   }
 
   async getStatus(id: string): Promise<StarterProjectEpicStatus> {
-    return (await this.db.starterProjectEpicStatuses
-      .where("epicId")
-      .equals(id)
-      .first()) as StarterProjectEpicStatus;
+    return (await this.db.starterProjectEpicStatuses.where("epicId").equals(id).first()) as StarterProjectEpicStatus;
   }
 }

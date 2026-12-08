@@ -78,10 +78,7 @@ export class StarterProjectService {
     return this.getProjectByIdUseCase.execute(id);
   }
 
-  async updateProject(
-    id: string,
-    payload: Partial<StarterProject>,
-  ): Promise<StarterProject> {
+  async updateProject(id: string, payload: Partial<StarterProject>): Promise<StarterProject> {
     const current = await this.getProjectByIdUseCase.execute(id);
     return this.updateProjectByIdUseCase.execute({
       id,
@@ -94,7 +91,13 @@ export class StarterProjectService {
     await this.deleteProjectByIdUseCase.execute({ id });
   }
 
-  async changeModel(id: string, provider: ProviderId, model: string, regenerate: boolean, resume = true): Promise<void> {
+  async changeModel(
+    id: string,
+    provider: ProviderId,
+    model: string,
+    regenerate: boolean,
+    resume = true,
+  ): Promise<void> {
     if (runningProjects.value.has(id)) throw new Error("Generation in progress");
     await starterProjectDB.transaction("rw", starterProjectDB.tables, async () => {
       const updated = await starterProjectDB.starterProjects.update(id, { provider, model, updatedAt: new Date() });
@@ -121,18 +124,11 @@ export class StarterProjectService {
     return this.getProjectEpicByIdUseCase.execute({ epicId });
   }
 
-  async getEpicUserStories(
-    _id: string,
-    epicId: string,
-  ): Promise<StarterProjectUserStory[]> {
+  async getEpicUserStories(_id: string, epicId: string): Promise<StarterProjectUserStory[]> {
     return this.getUSByEpicIdUseCase.execute({ epicId });
   }
 
-  async getUserStory(
-    _id: string,
-    _epicId: string,
-    usId: string,
-  ): Promise<StarterProjectUserStory> {
+  async getUserStory(_id: string, _epicId: string, usId: string): Promise<StarterProjectUserStory> {
     return this.getUSByIdUseCase.execute({ usId });
   }
 

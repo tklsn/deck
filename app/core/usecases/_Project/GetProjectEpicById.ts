@@ -7,27 +7,14 @@ interface GetProjectEpicByIdInput {
   epicId: string;
 }
 
-export class GetProjectEpicById implements UseCase<
-  GetProjectEpicByIdInput,
-  StarterProjectEpic
-> {
-  private projectEpicRepository: EpicsRepositoryPort<
-    StarterProjectEpic,
-    StarterProjectEpicStatus
-  >;
+export class GetProjectEpicById implements UseCase<GetProjectEpicByIdInput, StarterProjectEpic> {
+  private projectEpicRepository: EpicsRepositoryPort<StarterProjectEpic, StarterProjectEpicStatus>;
 
-  constructor(
-    projectEpicRepository: EpicsRepositoryPort<
-      StarterProjectEpic,
-      StarterProjectEpicStatus
-    >,
-  ) {
+  constructor(projectEpicRepository: EpicsRepositoryPort<StarterProjectEpic, StarterProjectEpicStatus>) {
     this.projectEpicRepository = projectEpicRepository;
   }
 
-  async execute({
-    epicId,
-  }: GetProjectEpicByIdInput): Promise<StarterProjectEpic> {
+  async execute({ epicId }: GetProjectEpicByIdInput): Promise<StarterProjectEpic> {
     const projectById = await this.projectEpicRepository.findById(epicId);
 
     if (!projectById) {

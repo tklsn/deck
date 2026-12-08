@@ -6,15 +6,10 @@ interface GetUSByIdInput {
   usId: string;
 }
 
-export class GetUSById implements UseCase<
-  GetUSByIdInput,
-  StarterProjectUserStory
-> {
+export class GetUSById implements UseCase<GetUSByIdInput, StarterProjectUserStory> {
   private usRepository: UserStoriesRepositoryPort<StarterProjectUserStory>;
 
-  constructor(
-    usRepository: UserStoriesRepositoryPort<StarterProjectUserStory>,
-  ) {
+  constructor(usRepository: UserStoriesRepositoryPort<StarterProjectUserStory>) {
     this.usRepository = usRepository;
   }
 

@@ -35,14 +35,17 @@ describe("registro de provedores", () => {
     }
   });
 
-  it.each(PROVIDER_IDS.filter((id) => id !== "custom" && id !== "opencodeServer"))("%s: URL https/http terminada em / e modo coerente", (id) => {
-    const def = PROVIDERS[id];
-    const opts = optionsOf(createLLMProvider(id, { apiKey: "k" }));
-    expect(opts.baseURL).toBe(def.url);
-    expect(opts.baseURL).toMatch(/^https?:\/\/.+\/$/);
-    if ("local" in def && def.local) expect(opts.structuredMode).toBe("json_schema");
-    else expect(["tools", "structured_outputs"]).toContain(opts.structuredMode);
-  });
+  it.each(PROVIDER_IDS.filter((id) => id !== "custom" && id !== "opencodeServer"))(
+    "%s: URL https/http terminada em / e modo coerente",
+    (id) => {
+      const def = PROVIDERS[id];
+      const opts = optionsOf(createLLMProvider(id, { apiKey: "k" }));
+      expect(opts.baseURL).toBe(def.url);
+      expect(opts.baseURL).toMatch(/^https?:\/\/.+\/$/);
+      if ("local" in def && def.local) expect(opts.structuredMode).toBe("json_schema");
+      else expect(["tools", "structured_outputs"]).toContain(opts.structuredMode);
+    },
+  );
 
   it("URL escolhida pelo usuário vale e ganha a barra final", () => {
     expect(resolveBaseURL("ollama", "http://192.168.0.10:11434/v1")).toBe("http://192.168.0.10:11434/v1/");
@@ -55,7 +58,9 @@ describe("registro de provedores", () => {
   });
 
   it("chaves só para nuvem e custom; URL só para locais e custom", () => {
-    expect(KEYED_PROVIDERS).toEqual(expect.arrayContaining(["openai", "gemini", "groq", "deepseek", "mistral", "xai", "opencode", "custom"]));
+    expect(KEYED_PROVIDERS).toEqual(
+      expect.arrayContaining(["openai", "gemini", "groq", "deepseek", "mistral", "xai", "opencode", "custom"]),
+    );
     expect(KEYED_PROVIDERS).not.toContain("ollama");
     expect(URL_PROVIDERS).toEqual(expect.arrayContaining(["ollama", "lmstudio", "llamacpp", "jan", "vllm", "custom"]));
     expect(URL_PROVIDERS).not.toContain("openai");
@@ -76,7 +81,11 @@ describe("chaves salvas", () => {
 interface Received {
   url: string;
   headers: Headers;
-  body: { model: string; stream?: boolean; tools?: { function: { name: string; parameters: Record<string, unknown> } }[] };
+  body: {
+    model: string;
+    stream?: boolean;
+    tools?: { function: { name: string; parameters: Record<string, unknown> } }[];
+  };
 }
 
 const baseURL = "https://custom.example/v1";
@@ -85,7 +94,7 @@ const received: Received[] = [];
 /** Simula a API compatível com a OpenAI no limite de rede do SDK. */
 async function fakeOpenAI(input: RequestInfo | URL, init?: RequestInit) {
   const req = new Request(input, init);
-  const body = await req.json() as Received["body"];
+  const body = (await req.json()) as Received["body"];
   received.push({ url: req.url, headers: req.headers, body });
   const tool = body.tools?.[0]?.function;
   const args = JSON.stringify(exampleFromSchema(tool?.parameters ?? {}));
@@ -94,16 +103,34 @@ async function fakeOpenAI(input: RequestInfo | URL, init?: RequestInit) {
   if (body.stream) {
     const chunk = (delta: object, finish_reason: string | null) =>
       `data: ${JSON.stringify({ ...base, object: "chat.completion.chunk", choices: [{ index: 0, delta, finish_reason }] })}\n\n`;
-    const stream = chunk({ role: "assistant", tool_calls: [{ index: 0, id: "call_1", type: "function", function: { name: tool?.name, arguments: "" } }] }, null)
-      + chunk({ tool_calls: [{ index: 0, function: { arguments: args } }] }, null)
-      + chunk({}, "tool_calls")
-      + "data: [DONE]\n\n";
+    const stream =
+      chunk(
+        {
+          role: "assistant",
+          tool_calls: [{ index: 0, id: "call_1", type: "function", function: { name: tool?.name, arguments: "" } }],
+        },
+        null,
+      ) +
+      chunk({ tool_calls: [{ index: 0, function: { arguments: args } }] }, null) +
+      chunk({}, "tool_calls") +
+      "data: [DONE]\n\n";
     return new Response(stream, { headers: { "Content-Type": "text/event-stream" } });
   }
 
   return Response.json({
-    ...base, object: "chat.completion",
-    choices: [{ index: 0, finish_reason: "tool_calls", message: { role: "assistant", content: null, tool_calls: [{ id: "call_1", type: "function", function: { name: tool?.name, arguments: args } }] } }],
+    ...base,
+    object: "chat.completion",
+    choices: [
+      {
+        index: 0,
+        finish_reason: "tool_calls",
+        message: {
+          role: "assistant",
+          content: null,
+          tool_calls: [{ id: "call_1", type: "function", function: { name: tool?.name, arguments: args } }],
+        },
+      },
+    ],
   });
 }
 
@@ -119,12 +146,22 @@ describe("provedor custom com API simulada", () => {
     loadBaseUrls({ custom: baseURL });
     loadApiKeys({ custom: "chave-do-custom" });
 
-    const state = createState({ title: "App", prompt: "uma ideia", language: "pt-BR", provider: "custom", model: "meu-modelo" });
+    const state = createState({
+      title: "App",
+      prompt: "uma ideia",
+      language: "pt-BR",
+      provider: "custom",
+      model: "meu-modelo",
+    });
     await saveState(state);
     const result = await generateProject(state.id); // sem provider injetado: usa o registro
 
     expect(result.errors).toEqual({});
-    expect(result.status).toMatchObject({ expandedPrompt: "SUCCESS", projectArchitecture: "SUCCESS", epics: "SUCCESS" });
+    expect(result.status).toMatchObject({
+      expandedPrompt: "SUCCESS",
+      projectArchitecture: "SUCCESS",
+      epics: "SUCCESS",
+    });
     expect(received.length).toBeGreaterThan(5);
     for (const r of received) {
       expect(r.url).toBe(`${baseURL}/chat/completions`);
@@ -134,7 +171,6 @@ describe("provedor custom com API simulada", () => {
     }
   });
 });
-
 
 describe("preferências e teste de conexão", () => {
   afterEach(() => vi.unstubAllGlobals());
@@ -161,19 +197,31 @@ describe("preferências e teste de conexão", () => {
     await expect(listProviderModels("custom", "chave-simulada", baseURL)).resolves.toEqual([
       { id: "meu-modelo", name: "meu-modelo" },
     ]);
-    expect(fetch).toHaveBeenCalledExactlyOnceWith(`${baseURL}/models`, expect.objectContaining({
-      headers: { Authorization: "Bearer chave-simulada" },
-    }));
+    expect(fetch).toHaveBeenCalledExactlyOnceWith(
+      `${baseURL}/models`,
+      expect.objectContaining({
+        headers: { Authorization: "Bearer chave-simulada" },
+      }),
+    );
   });
 });
 
 describe("raciocínio no Ollama", () => {
-  it.each([["ollama", "none"], ["lmstudio", undefined]] as const)("%s envia reasoning_effort=%s", async (id, expected) => {
+  it.each([
+    ["ollama", "none"],
+    ["lmstudio", undefined],
+  ] as const)("%s envia reasoning_effort=%s", async (id, expected) => {
     let sent: { reasoning_effort?: string } = {};
     const provider = createLLMProvider(id, {
       fetch: async (_input, init) => {
         sent = JSON.parse(String(init?.body));
-        return Response.json({ id: "x", object: "chat.completion", created: 0, model: "m", choices: [{ index: 0, finish_reason: "stop", message: { role: "assistant", content: "ok" } }] });
+        return Response.json({
+          id: "x",
+          object: "chat.completion",
+          created: 0,
+          model: "m",
+          choices: [{ index: 0, finish_reason: "stop", message: { role: "assistant", content: "ok" } }],
+        });
       },
     });
     await provider.chat([{ role: "user", content: "oi" }], "m");

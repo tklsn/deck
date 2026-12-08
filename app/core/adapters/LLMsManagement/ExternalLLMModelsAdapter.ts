@@ -1,7 +1,4 @@
-import type {
-  LocalLLMModel,
-  LocalLLMModelsPort,
-} from "../../ports/UtilsAndLLMs/LocalLLMModelsPort";
+import type { LocalLLMModel, LocalLLMModelsPort } from "../../ports/UtilsAndLLMs/LocalLLMModelsPort";
 import { resolveBaseURL, type ProviderId } from "./providers";
 
 interface OpenAIModelsResponse {
@@ -60,13 +57,10 @@ export class ExternalLLMModelsAdapter implements LocalLLMModelsPort {
   }
 
   private async _listAnthropicModels(): Promise<LocalLLMModel[]> {
-    const data = await mainProcessGet<AnthropicModelsResponse>(
-      `${this.baseURL}models`,
-      {
-        "x-api-key": this.apiKey,
-        "anthropic-version": "2023-06-01",
-      },
-    );
+    const data = await mainProcessGet<AnthropicModelsResponse>(`${this.baseURL}models`, {
+      "x-api-key": this.apiKey,
+      "anthropic-version": "2023-06-01",
+    });
     return data.data.map((m) => ({ id: m.id, name: m.display_name ?? m.id }));
   }
 }

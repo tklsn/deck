@@ -34,18 +34,22 @@ async function submit() {
   error.value = "";
   const input = { prompt: prompt.value.trim(), model: model.value.trim(), lang: lang.value };
   try {
-    const projectTitle = title.value.trim() || await suggestProjectTitle(
-      createLLMProvider(selected, {
-        apiKey: getApiKey(selected),
-        baseURL: getBaseUrl(selected),
-        fetch: (request, options) => {
-          const timeout = AbortSignal.timeout(10000);
-          const signal = options?.signal ? AbortSignal.any([timeout, options.signal]) : timeout;
-          return fetch(request, { ...options, signal });
-        },
-      }),
-      input.model, input.prompt, input.lang,
-    ).catch(() => input.prompt.slice(0, 100));
+    const projectTitle =
+      title.value.trim() ||
+      (await suggestProjectTitle(
+        createLLMProvider(selected, {
+          apiKey: getApiKey(selected),
+          baseURL: getBaseUrl(selected),
+          fetch: (request, options) => {
+            const timeout = AbortSignal.timeout(10000);
+            const signal = options?.signal ? AbortSignal.any([timeout, options.signal]) : timeout;
+            return fetch(request, { ...options, signal });
+          },
+        }),
+        input.model,
+        input.prompt,
+        input.lang,
+      ).catch(() => input.prompt.slice(0, 100)));
     const project = await service.createProject({ ...input, userId: "local", provider: selected, title: projectTitle });
     await router.push(`/project/${project.id}`);
   } catch {
@@ -58,25 +62,49 @@ async function submit() {
 
 <template>
   <form class="mx-auto w-full max-w-[680px] px-4 pt-14 pb-10" @submit.prevent="submit">
-    <h2 id="idea-title" class="font-serif text-[28px] leading-tight">{{ t('whatToBuild') }}</h2>
-    <textarea v-model="prompt" required minlength="3" aria-labelledby="idea-title" class="mt-5 h-[200px] w-full resize-y rounded-md border border-input bg-card p-3 text-sm outline-none focus:border-primary" :placeholder="t('ideaPlaceholder')" />
+    <h2 id="idea-title" class="font-serif text-[28px] leading-tight">{{ t("whatToBuild") }}</h2>
+    <textarea
+      v-model="prompt"
+      required
+      minlength="3"
+      aria-labelledby="idea-title"
+      class="mt-5 h-[200px] w-full resize-y rounded-md border border-input bg-card p-3 text-sm outline-none focus:border-primary"
+      :placeholder="t('ideaPlaceholder')"
+    />
     <div class="mt-5 flex flex-wrap gap-4">
       <label class="grid flex-1 gap-2 text-[13px] font-bold">
-        {{ t('optionalTitle') }}
-        <input v-model="title" maxlength="100" class="h-9 rounded-md border border-input bg-card px-3 text-sm font-normal outline-none focus:border-primary" :placeholder="t('titleHint')" />
+        {{ t("optionalTitle") }}
+        <input
+          v-model="title"
+          maxlength="100"
+          class="h-9 rounded-md border border-input bg-card px-3 text-sm font-normal outline-none focus:border-primary"
+          :placeholder="t('titleHint')"
+        />
       </label>
       <label class="grid w-56 gap-2 text-[13px] font-bold">
-        {{ t('documentLanguage') }}
+        {{ t("documentLanguage") }}
         <select v-model="lang" class="h-9 rounded-md border border-input bg-card px-3 text-sm font-normal">
-          <option value="pt-BR">{{ t('portuguese') }}</option>
-          <option value="en">{{ t('english') }}</option>
+          <option value="pt-BR">{{ t("portuguese") }}</option>
+          <option value="en">{{ t("english") }}</option>
         </select>
       </label>
     </div>
-    <AiCard v-model:provider="provider" v-model:model="model" v-model:detecting="detecting" :initial-provider="initialProvider" :initial-model="initialModel" class="mt-8" />
+    <AiCard
+      v-model:provider="provider"
+      v-model:model="model"
+      v-model:detecting="detecting"
+      :initial-provider="initialProvider"
+      :initial-model="initialModel"
+      class="mt-8"
+    />
     <p v-if="error" role="alert" class="mt-3 text-sm text-danger">{{ error }}</p>
     <div class="mt-7 flex justify-end">
-      <Button type="submit" class="h-10 w-40 [&_svg]:size-4" :disabled="!ready || submitting || prompt.trim().length < 3"><Sparkles />{{ t(submitting ? 'creating' : 'createProject') }}</Button>
+      <Button
+        type="submit"
+        class="h-10 w-40 [&_svg]:size-4"
+        :disabled="!ready || submitting || prompt.trim().length < 3"
+        ><Sparkles />{{ t(submitting ? "creating" : "createProject") }}</Button
+      >
     </div>
   </form>
 </template>

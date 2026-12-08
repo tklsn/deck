@@ -1,13 +1,4 @@
-import {
-  app,
-  BrowserWindow,
-  ipcMain,
-  Menu,
-  net,
-  protocol,
-  safeStorage,
-  shell,
-} from "electron";
+import { app, BrowserWindow, ipcMain, Menu, net, protocol, safeStorage, shell } from "electron";
 import pkg from "electron-updater";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";

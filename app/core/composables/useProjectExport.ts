@@ -18,8 +18,13 @@ export function artifactToMarkdown(content: string, sectionLabel: string): strin
       const lines: string[] = [];
       if (typeof obj.section_title === "string") lines.push(`### ${obj.section_title}\n`);
       for (const [key, value] of Object.entries(obj)) {
-        if (key === "section_title" || value === null || value === "" ||
-            (Array.isArray(value) && (value as unknown[]).length === 0)) continue;
+        if (
+          key === "section_title" ||
+          value === null ||
+          value === "" ||
+          (Array.isArray(value) && (value as unknown[]).length === 0)
+        )
+          continue;
         const heading = fieldLabel(key);
         lines.push(`\n### ${heading}\n`);
         if (typeof value === "string") {
@@ -33,7 +38,11 @@ export function artifactToMarkdown(content: string, sectionLabel: string): strin
             if (itemTitle) lines.push(`\n#### ${itemTitle}\n`);
             if (item.description) lines.push(String(item.description));
             for (const [subKey, subVal] of Object.entries(item)) {
-              if (Array.isArray(subVal) && (subVal as unknown[]).every((v) => typeof v === "string") && (subVal as unknown[]).length > 0) {
+              if (
+                Array.isArray(subVal) &&
+                (subVal as unknown[]).every((v) => typeof v === "string") &&
+                (subVal as unknown[]).length > 0
+              ) {
                 lines.push(`\n_${fieldLabel(subKey)}_\n`);
                 lines.push((subVal as string[]).map((v) => `- ${v}`).join("\n"));
               }
@@ -100,10 +109,7 @@ export function useProjectExport() {
       if (raw) sections.push(artifactToMarkdown(raw, t(label)));
     }
 
-    const epics = await starterProjectDB.starterProjectEpics
-      .where("projectId")
-      .equals(project.id)
-      .toArray();
+    const epics = await starterProjectDB.starterProjectEpics.where("projectId").equals(project.id).toArray();
 
     if (epics.length > 0) {
       const allStories = await starterProjectDB.starterProjectUserStories

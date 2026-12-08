@@ -12,10 +12,8 @@ contextBridge.exposeInMainWorld("electronMeta", {
 // Exposes OS-backed encryption to the renderer. Keys never leave the process
 // unencrypted — only the encrypted base64 blob is stored in localStorage.
 contextBridge.exposeInMainWorld("electronAPI", {
-  encryptString: (plaintext: string): Promise<string> =>
-    ipcRenderer.invoke("safe-storage:encrypt", plaintext),
-  decryptString: (ciphertext: string): Promise<string> =>
-    ipcRenderer.invoke("safe-storage:decrypt", ciphertext),
+  encryptString: (plaintext: string): Promise<string> => ipcRenderer.invoke("safe-storage:encrypt", plaintext),
+  decryptString: (ciphertext: string): Promise<string> => ipcRenderer.invoke("safe-storage:decrypt", ciphertext),
 });
 
 // Botões da janela desenhados no app (no macOS ficam os nativos).

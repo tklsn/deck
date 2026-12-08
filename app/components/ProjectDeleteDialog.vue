@@ -13,7 +13,9 @@ const router = useRouter();
 const service = new StarterProjectService();
 const busy = ref(false);
 const error = ref("");
-watch(project, () => { error.value = ""; });
+watch(project, () => {
+  error.value = "";
+});
 const visible = computed({ get: () => Boolean(project.value), set: toggle });
 
 function toggle(open: boolean) {
@@ -38,12 +40,20 @@ async function remove() {
 </script>
 
 <template>
-  <Modal v-model:open="visible" size="sm" :title="t('deleteTitle', { title: project?.title ?? '' })" :description="t('irreversible')" :dismissible="!busy" :hide-close="busy" class="deck-fobos-muted">
-    <p class="text-sm">{{ t('exportFirst') }}</p>
+  <Modal
+    v-model:open="visible"
+    size="sm"
+    :title="t('deleteTitle', { title: project?.title ?? '' })"
+    :description="t('irreversible')"
+    :dismissible="!busy"
+    :hide-close="busy"
+    class="deck-fobos-muted"
+  >
+    <p class="text-sm">{{ t("exportFirst") }}</p>
     <p v-if="error" role="alert" class="mt-2 text-sm text-danger">{{ error }}</p>
     <template #footer>
-      <Button variant="outlined" :disabled="busy" @click="toggle(false)">{{ t('cancel') }}</Button>
-      <Button variant="dangerOutlined" :disabled="busy" @click="remove">{{ t('delete') }}</Button>
+      <Button variant="outlined" :disabled="busy" @click="toggle(false)">{{ t("cancel") }}</Button>
+      <Button variant="dangerOutlined" :disabled="busy" @click="remove">{{ t("delete") }}</Button>
     </template>
   </Modal>
 </template>

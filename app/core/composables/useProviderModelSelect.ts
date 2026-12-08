@@ -1,11 +1,6 @@
 import { providerLabel } from "@/lib/i18n";
 import { ref, watch, type Ref } from "vue";
-import {
-  PROVIDERS,
-  PROVIDER_IDS,
-  isLocal,
-  type ProviderId,
-} from "../adapters/LLMsManagement/providers";
+import { PROVIDERS, PROVIDER_IDS, isLocal, type ProviderId } from "../adapters/LLMsManagement/providers";
 import type { LocalLLMModel } from "../ports/UtilsAndLLMs/LocalLLMModelsPort";
 import { listProviderModels } from "../services/provider_models";
 import { getApiKey, getBaseUrl, getDefaultModel } from "../services/provider_settings";
@@ -22,11 +17,7 @@ export interface ProviderEntry {
 
 // Na lista: primeiro os que rodam na máquina, depois os da nuvem, e o endpoint custom por último.
 const LOCAL_IDS = PROVIDER_IDS.filter(isLocal);
-const ORDER: ProviderId[] = [
-  ...LOCAL_IDS,
-  ...PROVIDER_IDS.filter((id) => !isLocal(id) && id !== "custom"),
-  "custom",
-];
+const ORDER: ProviderId[] = [...LOCAL_IDS, ...PROVIDER_IDS.filter((id) => !isLocal(id) && id !== "custom"), "custom"];
 
 const DEFAULT_PROVIDERS: ProviderEntry[] = ORDER.map((id) => ({
   value: id,
@@ -43,9 +34,7 @@ export interface UseProviderModelSelectOptions {
 }
 
 export function useProviderModelSelect(opts: UseProviderModelSelectOptions) {
-  const providers = ref<ProviderEntry[]>(
-    DEFAULT_PROVIDERS.map((p) => ({ ...p })),
-  );
+  const providers = ref<ProviderEntry[]>(DEFAULT_PROVIDERS.map((p) => ({ ...p })));
   const availableModels = ref<LocalLLMModel[]>([]);
   const detecting = ref(false);
   const loadingModels = ref(false);
@@ -95,10 +84,7 @@ export function useProviderModelSelect(opts: UseProviderModelSelectOptions) {
     }
   }
 
-  async function detect(initial?: {
-    provider?: ProviderValue;
-    model?: string;
-  }): Promise<void> {
+  async function detect(initial?: { provider?: ProviderValue; model?: string }): Promise<void> {
     detecting.value = true;
     suppressWatch = true;
     availableModels.value = [];
@@ -111,13 +97,12 @@ export function useProviderModelSelect(opts: UseProviderModelSelectOptions) {
         entry.enabled = entry.local ? localModels.get(entry.value) != null : isConfigured(entry.value);
       }
 
-      const currentValue = (opts.provider.value ?? undefined) as
-        | ProviderValue
-        | undefined;
+      const currentValue = (opts.provider.value ?? undefined) as ProviderValue | undefined;
       let target: ProviderValue | undefined = initial?.provider ?? currentValue;
       if (!target || (!findEntry(target).enabled && !initial?.provider)) {
-        target = providers.value.find((p) => p.enabled && (localModels.get(p.value)?.length ?? 1) > 0)?.value
-          ?? providers.value.find((p) => p.enabled)?.value;
+        target =
+          providers.value.find((p) => p.enabled && (localModels.get(p.value)?.length ?? 1) > 0)?.value ??
+          providers.value.find((p) => p.enabled)?.value;
       }
       if (!target) return;
 
@@ -128,7 +113,8 @@ export function useProviderModelSelect(opts: UseProviderModelSelectOptions) {
 
       if (cached !== null) {
         availableModels.value = cached;
-        const wantedModel = (target === initial?.provider ? initial.model : undefined) || getDefaultModel(target) || cached[0]?.id || "";
+        const wantedModel =
+          (target === initial?.provider ? initial.model : undefined) || getDefaultModel(target) || cached[0]?.id || "";
         opts.setModel(wantedModel);
       } else {
         await loadModels(target, target === initial?.provider ? initial.model : undefined);

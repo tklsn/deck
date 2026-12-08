@@ -36,16 +36,22 @@ export async function stopProjectGeneration(id: string) {
   const { starterProjectStatuses, starterProjectEpics, starterProjectEpicStatuses } = db;
   try {
     await db.transaction("rw", [starterProjectStatuses, starterProjectEpics, starterProjectEpicStatuses], async () => {
-      await starterProjectStatuses.where("projectId").equals(id).modify((status) => {
-        for (const { key } of pipeline) {
-          if (status[key] === "DOING") status[key] = "PENDING";
-        }
-      });
+      await starterProjectStatuses
+        .where("projectId")
+        .equals(id)
+        .modify((status) => {
+          for (const { key } of pipeline) {
+            if (status[key] === "DOING") status[key] = "PENDING";
+          }
+        });
       const epics = await starterProjectEpics.where("projectId").equals(id).primaryKeys();
-      await starterProjectEpicStatuses.where("epicId").anyOf(epics).modify((status) => {
-        if (status.bdd === "DOING") status.bdd = "PENDING";
-        if (status.userStories === "DOING") status.userStories = "PENDING";
-      });
+      await starterProjectEpicStatuses
+        .where("epicId")
+        .anyOf(epics)
+        .modify((status) => {
+          if (status.bdd === "DOING") status.bdd = "PENDING";
+          if (status.userStories === "DOING") status.userStories = "PENDING";
+        });
     });
   } finally {
     runningProjects.value.delete(id);

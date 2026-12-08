@@ -41,9 +41,7 @@ export class StarterProjectArtifactEngineAdapter implements ArtifactEnginePort<S
     },
   ];
 
-  async getArtifactResource(
-    project: StarterProject,
-  ): Promise<ArtifactResource[]> {
+  async getArtifactResource(project: StarterProject): Promise<ArtifactResource[]> {
     const artifactsResourcesInProject: ArtifactResource[] = [];
 
     for (const artifactResource of this._artifactsResources) {

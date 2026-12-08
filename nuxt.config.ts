@@ -10,7 +10,15 @@ export default defineNuxtConfig({
     public: {
       fobos: {
         locale: "pt-BR",
-        messages: { "pt-BR": { close: ptBR.close, toc: ptBR.documentContents, previous: ptBR.previous, next: ptBR.next, pagination: ptBR.documentNavigation } },
+        messages: {
+          "pt-BR": {
+            close: ptBR.close,
+            toc: ptBR.documentContents,
+            previous: ptBR.previous,
+            next: ptBR.next,
+            pagination: ptBR.documentNavigation,
+          },
+        },
       },
     },
   },
