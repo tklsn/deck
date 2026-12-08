@@ -9,7 +9,6 @@ import {
   Zap,
 } from "@lucide/vue";
 import { ref } from "vue";
-const badgeBase = "inline-flex w-fit shrink-0 items-center justify-center gap-1 overflow-hidden whitespace-nowrap rounded-full border px-2 py-0.5 text-xs font-medium";
 
 const phases = [
   {
@@ -70,18 +69,15 @@ const phases = [
   },
 ];
 
-const statusMap: Record<string, { label: string; badgeCls: string }> = {
+const statusMap: Record<string, { label: string }> = {
   completed: {
     label: "Concluído",
-    badgeCls: "bg-zinc-900 text-zinc-50 border-transparent",
   },
   "in-progress": {
     label: "Em Progresso",
-    badgeCls: "bg-zinc-100 text-zinc-900 border-transparent",
   },
   upcoming: {
     label: "Em Breve",
-    badgeCls: "bg-transparent text-zinc-500 border-zinc-200",
   },
 };
 
@@ -123,7 +119,7 @@ export default function Roadmap() {
             const pct = Math.round((done / phase.items.length) * 100);
             const Icon = phase.icon;
             const isOpen = openId.value === phase.id;
-            const { label, badgeCls } = statusMap[phase.status]!;
+            const { label } = statusMap[phase.status]!;
 
             return (
               <div key={phase.id} class="flex gap-4">
