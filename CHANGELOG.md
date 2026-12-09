@@ -1,6 +1,34 @@
 # Changelog
 
 
+## v2.0.1
+
+[compare changes](https://github.com/tklsn/deck/compare/v2.0.0...v2.0.1)
+
+### 🩹 Fixes
+
+- **mac:** Assina o app com identidade ad-hoc ([c8a7ad3](https://github.com/tklsn/deck/commit/c8a7ad3))
+
+### 💅 Refactors
+
+- Remove variáveis sem uso no Roadmap ([db30e80](https://github.com/tklsn/deck/commit/db30e80))
+
+### 📖 Documentation
+
+- Relatório do oxlint e oxfmt ([b46e69d](https://github.com/tklsn/deck/commit/b46e69d))
+
+### 🏡 Chore
+
+- Configura oxlint e oxfmt ([8f544eb](https://github.com/tklsn/deck/commit/8f544eb))
+
+### 🎨 Styles
+
+- Formata o código com oxfmt ([0800b82](https://github.com/tklsn/deck/commit/0800b82))
+
+### ❤️ Contributors
+
+- Sidney Alex <silvercenturion2@gmail.com>
+
 ## v2.0.0
 
 [compare changes](https://github.com/tklsn/deck/compare/v1.10.0...v2.0.0)
