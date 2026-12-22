@@ -25,12 +25,33 @@ function registerAppProtocol() {
   });
 }
 
+// Versão nova que o usuário precisa baixar à mão (só macOS); null se não há.
+let manualUpdate: Promise<string | null> = Promise.resolve(null);
+
 function initAutoUpdater() {
   if (!app.isPackaged) {
     return;
   }
 
-  autoUpdater.checkForUpdatesAndNotify();
+  // Sem assinatura Developer ID, o macOS recusa trocar o app: só avisamos.
+  if (process.platform === "darwin") {
+    autoUpdater.autoDownload = false;
+    manualUpdate = autoUpdater
+      .checkForUpdates()
+      .then((result) => (result?.isUpdateAvailable ? result.updateInfo.version : null))
+      .catch((error: unknown) => {
+        console.error("Falha ao procurar atualização:", error);
+        return null;
+      });
+    return;
+  }
+
+  autoUpdater
+    .checkForUpdatesAndNotify({
+      title: "Atualização pronta",
+      body: "A versão {version} do D.E.C.K será instalada quando você fechar o app.",
+    })
+    .catch((error: unknown) => console.error("Falha ao procurar atualização:", error));
 }
 
 function createMainWindow() {
@@ -98,6 +119,8 @@ ipcMain.on("window:toggle-maximize", () => {
 });
 ipcMain.on("window:close", () => mainWindow?.close());
 ipcMain.handle("window:is-maximized", () => mainWindow?.isMaximized() ?? false);
+
+ipcMain.handle("update:manual-version", () => manualUpdate);
 
 app.whenReady().then(() => {
   registerAppProtocol();

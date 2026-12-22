@@ -4,6 +4,7 @@ interface Window {
     decryptString(ciphertext: string): Promise<string>;
   };
   electronMeta?: { platform: string };
+  electronUpdate?: { manualVersion(): Promise<string | null> };
   electronWindow?: {
     minimize(): void;
     toggleMaximize(): void;
