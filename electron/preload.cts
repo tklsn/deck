@@ -16,6 +16,11 @@ contextBridge.exposeInMainWorld("electronAPI", {
   decryptString: (ciphertext: string): Promise<string> => ipcRenderer.invoke("safe-storage:decrypt", ciphertext),
 });
 
+// Versão nova para baixar à mão (macOS), ou null.
+contextBridge.exposeInMainWorld("electronUpdate", {
+  manualVersion: (): Promise<string | null> => ipcRenderer.invoke("update:manual-version"),
+});
+
 // Botões da janela desenhados no app (no macOS ficam os nativos).
 contextBridge.exposeInMainWorld("electronWindow", {
   minimize: () => ipcRenderer.send("window:minimize"),

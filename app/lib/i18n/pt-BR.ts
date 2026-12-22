@@ -75,6 +75,7 @@ export default {
   projects: "Projetos",
   newIdea: "Nova ideia",
   providers: "Provedores de IA",
+  downloadUpdate: "Baixar versão",
   theme: "Tema",
   light: "Claro",
   dark: "Escuro",

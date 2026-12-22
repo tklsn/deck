@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { KeyRound, Layers, Monitor, Moon, Plus, Sun } from "@lucide/vue";
+import { Download, KeyRound, Layers, Monitor, Moon, Plus, Sun } from "@lucide/vue";
 import { useColorMode } from "@vueuse/core";
-import { computed } from "vue";
+import { computed, onMounted, ref } from "vue";
 import SideBarBase from "#fobos-components/SideBarBase.vue";
 import SideBarButton from "#fobos-components/SideBarButton.vue";
 import { useSidebar } from "@/lib/sidebar";
@@ -16,6 +16,11 @@ const themeIcon = computed(
   () => ({ light: Sun, dark: Moon, auto: Monitor })[mode.value as (typeof themes)[number]] ?? Monitor,
 );
 const themeName = computed(() => t(mode.value === "light" ? "light" : mode.value === "dark" ? "dark" : "system"));
+
+const updateVersion = ref<string | null>(null);
+onMounted(async () => {
+  updateVersion.value = (await window.electronUpdate?.manualVersion()) ?? null;
+});
 
 function nextTheme() {
   mode.value = themes[(themes.indexOf(mode.value as (typeof themes)[number]) + 1) % themes.length]!;
@@ -67,6 +72,13 @@ function nextTheme() {
         </slot>
       </div>
       <div class="flex flex-col gap-1 pb-4">
+        <div v-if="updateVersion" class="px-2">
+          <SideBarButton as-child class="h-9 gap-2.5 rounded-lg px-3 text-[13px] [&_svg]:size-4">
+            <a :href="`https://github.com/tklsn/deck/releases/tag/v${updateVersion}`" target="_blank" rel="noreferrer">
+              <Download /><span>{{ t("downloadUpdate") }} {{ updateVersion }}</span>
+            </a>
+          </SideBarButton>
+        </div>
         <slot name="footer">
           <div class="px-2">
             <SideBarButton
