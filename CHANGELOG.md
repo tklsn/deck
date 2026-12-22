@@ -19,7 +19,7 @@
 
 ### ❤️ Contributors
 
-- Sidney Alex <alex@MacBook-Air-de-Sidney.local>
+- Sidney Alex
 
 ## v2.1.0
 
