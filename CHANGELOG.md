@@ -1,6 +1,26 @@
 # Changelog
 
 
+## v2.1.1
+
+[compare changes](https://github.com/tklsn/deck/compare/v2.1.0...v2.1.1)
+
+### 🚀 Enhancements
+
+- **atualização:** Avisa no macOS que há versão nova para baixar ([eb17676](https://github.com/tklsn/deck/commit/eb17676))
+
+### 🩹 Fixes
+
+- **release:** Publica os arquivos que o app usa para achar atualização ([d6ea36d](https://github.com/tklsn/deck/commit/d6ea36d))
+
+### 📖 Documentation
+
+- Registra como o app se atualiza ([f0b2613](https://github.com/tklsn/deck/commit/f0b2613))
+
+### ❤️ Contributors
+
+- Sidney Alex <alex@MacBook-Air-de-Sidney.local>
+
 ## v2.1.0
 
 [compare changes](https://github.com/tklsn/deck/compare/v2.0.1...v2.1.0)
