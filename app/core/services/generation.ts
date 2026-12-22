@@ -1,15 +1,19 @@
 // Ponte entre o @tklsn/generation-core e o IndexedDB (Dexie) do D.E.C.K.
 // O pacote gera; este arquivo carrega o projeto do Dexie para o estado do pacote
-// e grava de volta cada mudança, no mesmo formato de antes (as telas não mudam).
+// e grava de volta cada mudança, no mesmo formato de antes (as telas não mudam):
+// no Dexie, documentos e BDD são string JSON; no estado do pacote, objetos.
 import {
   DOCUMENT_KINDS,
+  ExportV1Schema,
+  InvalidExportError,
   createState,
   exportProject,
   importProject,
   runPipeline,
   type AIStatus,
   type DocumentKind,
-  type ExportV1,
+  type Epic,
+  type ExportV2,
   type PipelineOptions,
   type PipelineState,
   type Provider,
@@ -28,6 +32,43 @@ const STATUS_KEYS = [...DOCUMENT_KINDS, "epics"] as const;
 const byCreatedAt = <T extends { createdAt?: Date }>(a: T, b: T) =>
   new Date(a.createdAt ?? 0).getTime() - new Date(b.createdAt ?? 0).getTime();
 
+const isObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+/**
+ * Lê o JSON de um documento ou BDD guardado em string, com a folga da 0.1.4 (cercado por ``` ou por texto).
+ * De propósito não valida o formato nem usa `parseDocuments`: dado antigo (ex.: `priority: "Alta"`) não bate
+ * no zod estrito, e o pipeline só serializa o objeto no contexto.
+ */
+function readJson(text: string): Record<string, unknown> | undefined {
+  for (const candidate of [text, text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1)]) {
+    try {
+      const value: unknown = JSON.parse(candidate);
+      if (isObject(value)) return value;
+    } catch {
+      // Não é JSON: tenta o próximo trecho.
+    }
+  }
+  return undefined;
+}
+
+/**
+ * String guardada -> valor do estado. Texto ilegível fora de SUCCESS é parcial do streaming: fica de fora.
+ * Em SUCCESS é conteúdo do usuário (ex.: Markdown) e segue como string: o pacote a aceita no contexto em
+ * runtime, mesmo com o tipo pedindo objeto (daí o cast em quem chama).
+ */
+function readContent(text: string | undefined, status: AIStatus | undefined) {
+  if (!text) return undefined;
+  return readJson(text) ?? (status === "SUCCESS" ? text : undefined);
+}
+
+/** Valor do estado -> string do Dexie. Se o texto guardado já diz o mesmo, fica como está. */
+function writeContent(value: unknown, stored: string | undefined): string {
+  if (typeof value === "string") return value;
+  const text = JSON.stringify(value);
+  return stored && JSON.stringify(readJson(stored)) === text ? stored : text;
+}
+
 /** Lê o projeto do Dexie no formato do pacote. */
 export async function loadState(projectId: string): Promise<PipelineState> {
   const project = await db.starterProjects.get(projectId);
@@ -45,9 +86,11 @@ export async function loadState(projectId: string): Promise<PipelineState> {
     model: project.model,
   });
   state.createdAt = new Date(project.createdAt ?? Date.now()).toISOString();
+  if (project.usage) state.usage = { ...project.usage };
 
   for (const kind of DOCUMENT_KINDS) {
-    if (project[kind]) state.documents[kind] = project[kind];
+    const content = readContent(project[kind], status?.[kind]);
+    if (content !== undefined) (state.documents as Record<string, unknown>)[kind] = content;
   }
   for (const key of STATUS_KEYS) {
     if (status?.[key]) state.status[key] = status[key];
@@ -57,12 +100,13 @@ export async function loadState(projectId: string): Promise<PipelineState> {
   for (const epic of epics) {
     const epicStatus = await db.starterProjectEpicStatuses.where("epicId").equals(epic.id).first();
     const stories = (await db.starterProjectUserStories.where("epicId").equals(epic.id).toArray()).sort(byCreatedAt);
+    const bdd = readContent(epic.bdd, epicStatus?.bdd) as Epic["bdd"];
     state.epics.push({
       id: epic.id,
       name: epic.name,
       description: epic.description,
       features: epic.features ?? [],
-      ...(epic.bdd ? { bdd: epic.bdd } : {}),
+      ...(bdd !== undefined ? { bdd } : {}),
       status: {
         ...(epicStatus?.bdd ? { bdd: epicStatus.bdd } : {}),
         ...(epicStatus?.userStories ? { userStories: epicStatus.userStories } : {}),
@@ -106,7 +150,7 @@ export async function saveState(
     for (const kind of DOCUMENT_KINDS) {
       const value = state.documents[kind];
       // Em DOING o campo guarda o texto parcial do streaming; não apaga.
-      if (value !== undefined) docs[kind] = value;
+      if (value !== undefined) docs[kind] = writeContent(value, existing?.[kind]);
       else if (state.status[kind] === "DOING" && existing?.[kind]) docs[kind] = existing[kind];
     }
     const {
@@ -126,7 +170,7 @@ export async function saveState(
       model: state.model,
       createdAt: new Date(state.createdAt),
     };
-    await db.starterProjects.put({ ...base, ...docs, updatedAt: now });
+    await db.starterProjects.put({ ...base, ...docs, ...(state.usage ? { usage: state.usage } : {}), updatedAt: now });
 
     const status = await db.starterProjectStatuses.where("projectId").equals(state.id).first();
     await db.starterProjectStatuses.put({
@@ -161,7 +205,7 @@ export async function saveState(
         name: epic.name,
         description: epic.description,
         features: epic.features,
-        bdd: epic.bdd,
+        bdd: epic.bdd === undefined ? undefined : writeContent(epic.bdd, oldEpic?.bdd),
         createdAt,
         updatedAt: now,
       });
@@ -296,13 +340,71 @@ export async function resetProjectGeneration(id: string): Promise<void> {
 }
 
 /** JSON versionado do projeto (formato do @tklsn/generation-core). */
-export async function exportProjectJson(projectId: string): Promise<ExportV1> {
+export async function exportProjectJson(projectId: string): Promise<ExportV2> {
   return exportProject(await loadState(projectId));
+}
+
+/**
+ * Lê um export v1 ou v2. O envelope é validado de forma estrita (campo desconhecido é rejeitado); o conteúdo
+ * passa pelo leitor tolerante, porque o `importProject` do pacote recusaria dados gerados pela 0.1.4.
+ */
+function readExport(json: unknown): PipelineState {
+  let file: any = json;
+  if (typeof json === "string") {
+    try {
+      file = JSON.parse(json);
+    } catch {
+      // O importProject abaixo lança o erro de arquivo inválido.
+    }
+  }
+  const version = file?.schemaVersion;
+  // Sem versão conhecida o pacote sempre lança (arquivo inválido ou versão não suportada).
+  if (version !== 1 && version !== 2) importProject(json);
+
+  // O envelope é conferido como v1, o formato em que o conteúdo é string livre.
+  const asText = (value: unknown) => (version === 2 && isObject(value) ? JSON.stringify(value) : value);
+  const map = (list: unknown, fn: (item: Record<string, unknown>) => unknown) =>
+    Array.isArray(list) ? list.map((item) => (isObject(item) ? fn(item) : item)) : list;
+  const { usage: _usage, ...generation } = file.generation ?? {};
+  const v1 = {
+    ...file,
+    schemaVersion: 1,
+    generation: version === 2 ? generation : file.generation,
+    artifacts: map(file.artifacts, (a) => ({ ...a, content: asText(a.content) })),
+    epics: map(file.epics, (e) => (e.bdd === undefined ? e : { ...e, bdd: asText(e.bdd) })),
+  };
+  const envelope = ExportV1Schema.safeParse(v1);
+  if (!envelope.success) {
+    importProject(v1); // lança com a mensagem formatada do pacote
+    throw new InvalidExportError(envelope.error.message);
+  }
+
+  // Sem o conteúdo, o pacote cria o estado (ids novos) e valida o que é próprio da v2 (`usage`).
+  const state = importProject({
+    ...file,
+    artifacts: [],
+    epics: file.epics.map(({ bdd: _bdd, ...epic }: Record<string, unknown>) => epic),
+  });
+  for (const { kind, content, status } of envelope.data.artifacts) {
+    state.status[kind] = status;
+    const value = readContent(content, status);
+    if (value !== undefined) (state.documents as Record<string, unknown>)[kind] = value;
+  }
+  envelope.data.epics.forEach((epic, i) => {
+    const bdd = readContent(epic.bdd, epic.status.bdd) as Epic["bdd"];
+    if (bdd !== undefined) state.epics[i]!.bdd = bdd;
+  });
+
+  // Não há worker gerando um projeto importado: DOING vira PENDING, como no "parar".
+  for (const statuses of [state.status, ...state.epics.map((e) => e.status)] as Record<string, AIStatus>[]) {
+    for (const [key, status] of Object.entries(statuses)) if (status === "DOING") statuses[key] = "PENDING";
+  }
+  return state;
 }
 
 /** Importa um export como projeto novo (ids novos). Lança erro claro se o arquivo for inválido. */
 export async function importProjectJson(json: unknown, userId = "local"): Promise<string> {
-  const state = importProject(json);
+  const state = readExport(json);
   await saveState(state, userId);
   return state.id;
 }
