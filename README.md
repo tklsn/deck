@@ -192,7 +192,7 @@ Pushing a tag triggers the CI workflow which builds and publishes binaries for a
 - [Nuxt 5](https://nuxt.com/) (nightly, client-only: `ssr: false`, no server) + [Vue 3](https://vuejs.org/) + [TypeScript](https://www.typescriptlang.org/). Nuxt is the shared project base; the build is static. The Electron main process serves it over `app://deck/`.
 - [Tailwind CSS v4](https://tailwindcss.com/) + [Fobos](https://github.com/tklsn/fobos) components
 - [Dexie.js](https://dexie.org/) — local IndexedDB storage
-- [electron-updater](https://www.electron.build/auto-update) — auto-updates via GitHub Releases
+- [electron-updater](https://www.electron.build/auto-update) — updates via GitHub Releases: automatic on Windows and Linux; on macOS the app is not signed with a Developer ID, so the sidebar only links to the new version
 
 ## Fonts
 
