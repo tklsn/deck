@@ -1,6 +1,22 @@
 # Changelog
 
 
+## v2.1.0
+
+[compare changes](https://github.com/tklsn/deck/compare/v2.0.1...v2.1.0)
+
+### 🚀 Enhancements
+
+- **ia:** Atualiza o generation-core para a 0.2.2 ([c85a20d](https://github.com/tklsn/deck/commit/c85a20d))
+
+### 📖 Documentation
+
+- Registra a atualização do generation-core 0.2.2 ([30bbc64](https://github.com/tklsn/deck/commit/30bbc64))
+
+### ❤️ Contributors
+
+- Sidney Alex
+
 ## v2.0.1
 
 [compare changes](https://github.com/tklsn/deck/compare/v2.0.0...v2.0.1)
