@@ -63,60 +63,39 @@ Você deve retornar os resultados no seguinte idioma: en
 
 Seja extremamente detalhado e completo em todos os campos. Preencha cada campo com profundidade máxima, use exemplos concretos, evite respostas genéricas ou ilustrativas. Quanto mais informação relevante e específica, melhor. Nao devolva objeto parcial, campos vazios, listas vazias ou apenas o titulo da secao.",
   "tool": {
-    "description": "Gera mapeamento completo de épicos com telas e critérios de aceite. Todos os campos são obrigatórios — cada épico e tela deve ter descrição suficientemente detalhada para orientar design e desenvolvimento.",
-    "name": "generate_epic_map",
+    "description": "Criação de épicos",
+    "name": "create_epics",
     "parameters": {
+      "additionalProperties": false,
       "properties": {
         "epics": {
-          "description": "Lista completa de épicos do produto. Cubra todos os módulos e áreas funcionais — não omita épicos por brevidade.",
           "items": {
+            "additionalProperties": false,
             "properties": {
               "description": {
-                "description": "Descrição detalhada do épico: escopo, valor de negócio, usuários envolvidos e como se integra ao produto como um todo.",
+                "minLength": 1,
                 "type": "string",
               },
-              "screens": {
-                "description": "Todas as telas ou módulos que compõem o épico. Inclua cada tela separadamente — não agrupe telas distintas.",
+              "features": {
                 "items": {
-                  "properties": {
-                    "acceptance_criteria": {
-                      "description": "Critérios de aceite específicos e verificáveis para esta tela. Cada critério deve ser testável independentemente.",
-                      "items": {
-                        "description": "Critério de aceite objetivo e verificável.",
-                        "type": "string",
-                      },
-                      "type": "array",
-                    },
-                    "description": {
-                      "description": "Descrição detalhada da tela: propósito, elementos principais, ações disponíveis, estados possíveis e fluxos de navegação.",
-                      "type": "string",
-                    },
-                    "title": {
-                      "description": "Nome específico da tela ou módulo.",
-                      "type": "string",
-                    },
-                  },
-                  "required": [
-                    "title",
-                    "description",
-                    "acceptance_criteria",
-                  ],
-                  "type": "object",
+                  "minLength": 1,
+                  "type": "string",
                 },
                 "type": "array",
               },
-              "title": {
-                "description": "Título do épico — específico e representativo do módulo funcional.",
+              "name": {
+                "minLength": 1,
                 "type": "string",
               },
             },
             "required": [
-              "title",
+              "name",
               "description",
-              "screens",
+              "features",
             ],
             "type": "object",
           },
+          "minItems": 1,
           "type": "array",
         },
       },
@@ -142,17 +121,21 @@ Seja extremamente detalhado e completo em todos os campos. Preencha cada campo c
     "description": "Expande e melhora uma descrição de projeto. Todos os campos são obrigatórios — preencha com profundidade máxima. Evite funcionalidades genéricas ('CRUD básico', 'tela de login') sem contexto específico do projeto.",
     "name": "expand_project_description",
     "parameters": {
+      "additionalProperties": false,
       "properties": {
         "features": {
           "description": "Lista completa de funcionalidades do sistema — mínimo de 10. Para cada uma, descreva o comportamento esperado, os casos de uso cobertos e o valor gerado ao usuário.",
           "items": {
+            "additionalProperties": false,
             "properties": {
               "description": {
                 "description": "Descrição detalhada: o que faz, como funciona, quem usa, quais regras de negócio se aplicam e qual valor entrega. Não use linguagem vaga.",
+                "minLength": 1,
                 "type": "string",
               },
               "name": {
                 "description": "Nome específico e descritivo da funcionalidade.",
+                "minLength": 1,
                 "type": "string",
               },
             },
@@ -162,27 +145,32 @@ Seja extremamente detalhado e completo em todos os campos. Preencha cada campo c
             ],
             "type": "object",
           },
-          "minItems": 10,
+          "minItems": 1,
           "type": "array",
         },
         "flows": {
           "description": "Fluxos principais do sistema descrevendo jornadas completas do usuário — do ponto de entrada ao objetivo final. Inclua variações relevantes e casos de borda.",
           "items": {
             "description": "Descrição completa de um fluxo: ator, ponto de partida, passos sequenciais e resultado esperado.",
+            "minLength": 1,
             "type": "string",
           },
+          "minItems": 1,
           "type": "array",
         },
         "overview": {
           "description": "Visão geral abrangente do projeto: contexto de negócio, problema que resolve, público-alvo, diferencial competitivo e valor gerado. Deve ser suficientemente detalhada para substituir um briefing verbal.",
+          "minLength": 1,
           "type": "string",
         },
         "suggestions": {
           "description": "Sugestões adicionais de melhorias, funcionalidades complementares ou integrações que agregariam valor ao produto. Justifique cada sugestão brevemente.",
           "items": {
             "description": "Sugestão específica com justificativa de valor.",
+            "minLength": 1,
             "type": "string",
           },
+          "minItems": 1,
           "type": "array",
         },
       },
@@ -222,45 +210,56 @@ Seja extremamente detalhado e completo em todos os campos. Preencha cada campo c
     "description": "Gera cenários BDD estruturados e completos. Cada cenário deve ser autocontido e executável — Given/When/Then devem cobrir o contexto completo sem depender de conhecimento implícito.",
     "name": "generate_bdd_scenarios",
     "parameters": {
+      "additionalProperties": false,
       "properties": {
         "features": {
           "description": "Lista de features com seus cenários BDD. Inclua todas as features relevantes — não agrupe comportamentos distintos.",
           "items": {
+            "additionalProperties": false,
             "properties": {
               "name": {
                 "description": "Nome da feature — descreva o comportamento de negócio, não a implementação técnica.",
+                "minLength": 1,
                 "type": "string",
               },
               "scenarios": {
                 "description": "Todos os cenários da feature, incluindo o caminho feliz e os principais casos alternativos e de erro.",
                 "items": {
+                  "additionalProperties": false,
                   "properties": {
                     "given": {
                       "description": "Pré-condições completas do cenário. Inclua todos os estados e contextos necessários para executar o teste.",
                       "items": {
                         "description": "Pré-condição específica e verificável.",
+                        "minLength": 1,
                         "type": "string",
                       },
+                      "minItems": 1,
                       "type": "array",
                     },
                     "then": {
                       "description": "Resultados esperados verificáveis. Cada item deve ser assertivo e mensurável.",
                       "items": {
                         "description": "Resultado esperado específico e verificável.",
+                        "minLength": 1,
                         "type": "string",
                       },
+                      "minItems": 1,
                       "type": "array",
                     },
                     "title": {
                       "description": "Título do cenário — deve identificar claramente o comportamento testado.",
+                      "minLength": 1,
                       "type": "string",
                     },
                     "when": {
                       "description": "Ações executadas no cenário. Descreva cada ação de forma atômica e sequencial.",
                       "items": {
                         "description": "Ação específica executada pelo ator.",
+                        "minLength": 1,
                         "type": "string",
                       },
+                      "minItems": 1,
                       "type": "array",
                     },
                   },
@@ -272,6 +271,7 @@ Seja extremamente detalhado e completo em todos os campos. Preencha cada campo c
                   ],
                   "type": "object",
                 },
+                "minItems": 1,
                 "type": "array",
               },
             },
@@ -281,6 +281,7 @@ Seja extremamente detalhado e completo em todos os campos. Preencha cada campo c
             ],
             "type": "object",
           },
+          "minItems": 1,
           "type": "array",
         },
       },
@@ -349,21 +350,26 @@ Seja extremamente detalhado e completo em todos os campos. Preencha cada campo c
     "description": "Gera seção completa do documento de arquitetura de software. Todos os campos são obrigatórios — as decisões arquiteturais devem ser justificadas e os componentes descritos com responsabilidades claras.",
     "name": "generate_architecture_section",
     "parameters": {
+      "additionalProperties": false,
       "properties": {
         "components": {
           "description": "Todos os componentes da arquitetura. Inclua cada componente separadamente — não agrupe responsabilidades distintas.",
           "items": {
+            "additionalProperties": false,
             "properties": {
               "description": {
                 "description": "Responsabilidade detalhada do componente: o que faz, o que não faz, com quem se comunica e quais contratos expõe.",
+                "minLength": 1,
                 "type": "string",
               },
               "name": {
                 "description": "Nome específico do componente.",
+                "minLength": 1,
                 "type": "string",
               },
               "technology": {
                 "description": "Tecnologia, framework ou linguagem utilizada — seja específico (ex: 'Node.js 20 com Fastify', não apenas 'backend').",
+                "minLength": 1,
                 "type": "string",
               },
             },
@@ -374,22 +380,27 @@ Seja extremamente detalhado e completo em todos os campos. Preencha cada campo c
             ],
             "type": "object",
           },
+          "minItems": 1,
           "type": "array",
         },
         "content": {
           "description": "Descrição completa da arquitetura: visão geral do sistema, padrões adotados, estrutura de camadas, estratégia de comunicação entre componentes e considerações de escalabilidade e segurança.",
+          "minLength": 1,
           "type": "string",
         },
         "decisions": {
           "description": "Todas as decisões arquiteturais relevantes com justificativa. Inclua alternativas consideradas e motivo da escolha adotada.",
           "items": {
             "description": "Decisão arquitetural com contexto, alternativas e justificativa.",
+            "minLength": 1,
             "type": "string",
           },
+          "minItems": 1,
           "type": "array",
         },
         "section_title": {
           "description": "Título da seção de arquitetura.",
+          "minLength": 1,
           "type": "string",
         },
       },
@@ -448,37 +459,46 @@ Seja extremamente detalhado e completo em todos os campos. Preencha cada campo c
     "description": "Gera seção completa do plano de projeto. Todos os campos são obrigatórios — o plano deve ser suficientemente detalhado para orientar a execução sem necessidade de refinamento adicional.",
     "name": "generate_project_plan_section",
     "parameters": {
+      "additionalProperties": false,
       "properties": {
         "content": {
           "description": "Descrição completa do plano: abordagem de execução, metodologia, estratégia de riscos, dependências críticas e critérios de sucesso da fase.",
+          "minLength": 1,
           "type": "string",
         },
         "deliverables": {
           "description": "Todas as entregas esperadas do projeto — artefatos, documentos, funcionalidades ou sistemas que serão produzidos.",
           "items": {
             "description": "Entregável específico com critério de conclusão implícito ou explícito.",
+            "minLength": 1,
             "type": "string",
           },
+          "minItems": 1,
           "type": "array",
         },
         "milestones": {
           "description": "Marcos e pontos de verificação do projeto. Inclua marcos de negócio e técnicos — datas ou condições de conclusão devem ser inferíveis do contexto.",
           "items": {
             "description": "Marco específico com critério de atingimento claro.",
+            "minLength": 1,
             "type": "string",
           },
+          "minItems": 1,
           "type": "array",
         },
         "section_title": {
           "description": "Título da seção do plano.",
+          "minLength": 1,
           "type": "string",
         },
         "tasks": {
           "description": "Lista detalhada de todas as tarefas do projeto. Cada tarefa deve ser granular o suficiente para ser estimada e atribuída individualmente.",
           "items": {
             "description": "Tarefa específica com contexto suficiente para execução — inclua entregável esperado quando relevante.",
+            "minLength": 1,
             "type": "string",
           },
+          "minItems": 1,
           "type": "array",
         },
       },
@@ -529,37 +549,46 @@ Seja extremamente detalhado e completo em todos os campos. Preencha cada campo c
     "description": "Gera seção completa do documento de escopo do projeto. Todos os campos são obrigatórios — o documento deve ser suficientemente detalhado para alinhar todas as partes envolvidas sem ambiguidade.",
     "name": "generate_project_scope_section",
     "parameters": {
+      "additionalProperties": false,
       "properties": {
         "assumptions": {
           "description": "Todas as premissas, dependências externas e restrições do projeto. Inclua premissas técnicas, de negócio, de recursos e de prazo.",
           "items": {
             "description": "Premissa ou restrição específica com impacto no projeto.",
+            "minLength": 1,
             "type": "string",
           },
+          "minItems": 1,
           "type": "array",
         },
         "content": {
           "description": "Descrição completa e detalhada do escopo: contexto do projeto, objetivos gerais, abordagem adotada e critérios de sucesso. Deve ser suficientemente rica para orientar decisões de projeto.",
+          "minLength": 1,
           "type": "string",
         },
         "in_scope": {
           "description": "Todos os itens explicitamente incluídos no escopo. Seja específico — evite itens genéricos que gerem dupla interpretação.",
           "items": {
             "description": "Item de escopo específico e verificável.",
+            "minLength": 1,
             "type": "string",
           },
+          "minItems": 1,
           "type": "array",
         },
         "out_of_scope": {
           "description": "Todos os itens explicitamente excluídos do escopo. Inclua tudo que possa ser assumido como incluído mas não está — previne mal-entendidos futuros.",
           "items": {
             "description": "Item fora do escopo com justificativa brevemente integrada.",
+            "minLength": 1,
             "type": "string",
           },
+          "minItems": 1,
           "type": "array",
         },
         "section_title": {
           "description": "Título da seção de escopo — representativo do conteúdo gerado.",
+          "minLength": 1,
           "type": "string",
         },
       },
@@ -602,17 +631,21 @@ Seja extremamente detalhado e completo em todos os campos. Preencha cada campo c
     "description": "Gera seção completa do documento de requisitos funcionais e não funcionais. Todos os campos são obrigatórios — cada requisito deve ser único, específico, verificável e livre de ambiguidade.",
     "name": "generate_requirements_section",
     "parameters": {
+      "additionalProperties": false,
       "properties": {
         "functional_requirements": {
           "description": "Lista completa de requisitos funcionais. Cubra todas as funcionalidades do sistema — não omita requisitos por considerar óbvios.",
           "items": {
+            "additionalProperties": false,
             "properties": {
               "description": {
                 "description": "Descrição detalhada e completa do requisito funcional: comportamento esperado do sistema, regras de negócio aplicáveis, entradas e saídas envolvidas.",
+                "minLength": 1,
                 "type": "string",
               },
               "id": {
                 "description": "Identificador único no formato RF-N (ex: RF-1, RF-2).",
+                "minLength": 1,
                 "type": "string",
               },
               "priority": {
@@ -632,22 +665,27 @@ Seja extremamente detalhado e completo em todos os campos. Preencha cada campo c
             ],
             "type": "object",
           },
+          "minItems": 1,
           "type": "array",
         },
         "non_functional_requirements": {
           "description": "Lista completa de requisitos não funcionais. Inclua requisitos de performance, segurança, usabilidade, disponibilidade, manutenibilidade e conformidade.",
           "items": {
+            "additionalProperties": false,
             "properties": {
               "category": {
                 "description": "Categoria do requisito — seja específico (ex: 'performance', 'segurança', 'usabilidade', 'disponibilidade', 'conformidade', 'manutenibilidade').",
+                "minLength": 1,
                 "type": "string",
               },
               "description": {
                 "description": "Descrição detalhada do requisito não funcional com métricas ou critérios de aceitação quando aplicável (ex: 'tempo de resposta inferior a 200ms para 95% das requisições').",
+                "minLength": 1,
                 "type": "string",
               },
               "id": {
                 "description": "Identificador único no formato RNF-N (ex: RNF-1, RNF-2).",
+                "minLength": 1,
                 "type": "string",
               },
             },
@@ -658,10 +696,12 @@ Seja extremamente detalhado e completo em todos os campos. Preencha cada campo c
             ],
             "type": "object",
           },
+          "minItems": 1,
           "type": "array",
         },
         "section_title": {
           "description": "Título da seção de requisitos.",
+          "minLength": 1,
           "type": "string",
         },
       },
@@ -711,68 +751,49 @@ Escreva todas as user stories necessárias para cobrir completamente o épico.
 
 Seja extremamente detalhado e completo em todos os campos. Preencha cada campo com profundidade máxima, use exemplos concretos, evite respostas genéricas ou ilustrativas. Quanto mais informação relevante e específica, melhor. Nao devolva objeto parcial, campos vazios, listas vazias ou apenas o titulo da secao.",
   "tool": {
-    "description": "Gera user stories detalhadas e estruturadas para um épico. Todas as histórias devem ser completas e implementáveis — critérios de aceite devem ser verificáveis e suficientemente granulares.",
-    "name": "generate_user_stories",
+    "description": "Criação de histórias de usuário",
+    "name": "create_user_stories",
     "parameters": {
+      "additionalProperties": false,
       "properties": {
-        "stories": {
-          "description": "Lista completa de user stories do épico. Inclua todas as histórias necessárias para cobrir o escopo — não agrupe funcionalidades distintas em uma única história.",
+        "user_stories": {
           "items": {
+            "additionalProperties": false,
             "properties": {
-              "acceptance_criteria": {
-                "description": "Critérios de aceite detalhados e verificáveis. Cada critério deve ser testável independentemente — use o formato 'Dado X, quando Y, então Z' ou afirmações objetivas.",
+              "acceptanceCriteria": {
+                "minLength": 1,
+                "type": "string",
+              },
+              "description": {
+                "minLength": 1,
+                "type": "string",
+              },
+              "subtasks": {
                 "items": {
-                  "description": "Critério de aceite verificável e não ambíguo.",
+                  "minLength": 1,
                   "type": "string",
                 },
                 "type": "array",
               },
-              "as_user": {
-                "description": "Tipo de usuário ou papel que realiza a ação — seja específico (ex: 'administrador do sistema', não apenas 'usuário').",
-                "type": "string",
-              },
-              "dependencies": {
-                "description": "Dependências com outras user stories, épicos, sistemas externos ou pré-requisitos técnicos. Use 'Nenhuma' se não houver.",
-                "type": "string",
-              },
-              "id": {
-                "description": "Identificador único no formato US-N (ex: US-1, US-2).",
-                "type": "string",
-              },
-              "so_that": {
-                "description": "Benefício ou valor gerado pela funcionalidade — deve justificar claramente a necessidade da história.",
-                "type": "string",
-              },
-              "technical_notes": {
-                "description": "Notas técnicas relevantes para implementação: restrições, padrões a seguir, integrações necessárias, pontos de atenção de segurança ou performance.",
-                "type": "string",
-              },
               "title": {
-                "description": "Título descritivo que resume a intenção da história.",
-                "type": "string",
-              },
-              "want": {
-                "description": "Ação ou funcionalidade desejada — descrita de forma concreta e sem ambiguidade.",
+                "minLength": 1,
                 "type": "string",
               },
             },
             "required": [
-              "id",
               "title",
-              "as_user",
-              "want",
-              "so_that",
-              "acceptance_criteria",
-              "technical_notes",
-              "dependencies",
+              "description",
+              "acceptanceCriteria",
+              "subtasks",
             ],
             "type": "object",
           },
+          "minItems": 1,
           "type": "array",
         },
       },
       "required": [
-        "stories",
+        "user_stories",
       ],
       "type": "object",
     },
@@ -785,20 +806,25 @@ exports[`prompts v1 do generation-core > tools finais de épicos e histórias 1`
   "description": "Criação de épicos",
   "name": "create_epics",
   "parameters": {
+    "additionalProperties": false,
     "properties": {
       "epics": {
         "items": {
+          "additionalProperties": false,
           "properties": {
             "description": {
+              "minLength": 1,
               "type": "string",
             },
             "features": {
               "items": {
+                "minLength": 1,
                 "type": "string",
               },
               "type": "array",
             },
             "name": {
+              "minLength": 1,
               "type": "string",
             },
           },
@@ -809,6 +835,7 @@ exports[`prompts v1 do generation-core > tools finais de épicos e histórias 1`
           ],
           "type": "object",
         },
+        "minItems": 1,
         "type": "array",
       },
     },
@@ -825,23 +852,29 @@ exports[`prompts v1 do generation-core > tools finais de épicos e histórias 2`
   "description": "Criação de histórias de usuário",
   "name": "create_user_stories",
   "parameters": {
+    "additionalProperties": false,
     "properties": {
       "user_stories": {
         "items": {
+          "additionalProperties": false,
           "properties": {
             "acceptanceCriteria": {
+              "minLength": 1,
               "type": "string",
             },
             "description": {
+              "minLength": 1,
               "type": "string",
             },
             "subtasks": {
               "items": {
+                "minLength": 1,
                 "type": "string",
               },
               "type": "array",
             },
             "title": {
+              "minLength": 1,
               "type": "string",
             },
           },
@@ -853,6 +886,7 @@ exports[`prompts v1 do generation-core > tools finais de épicos e histórias 2`
           ],
           "type": "object",
         },
+        "minItems": 1,
         "type": "array",
       },
     },

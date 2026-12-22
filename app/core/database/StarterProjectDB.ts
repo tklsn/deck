@@ -16,6 +16,8 @@ export interface StarterProjectRecord {
   projectPlan?: string;
   projectScope?: string;
   projectArchitecture?: string;
+  /** Tokens gastos na geração, quando o provedor informa. */
+  usage?: { inputTokens: number; outputTokens: number };
   createdAt?: Date;
   updatedAt?: Date;
 }
