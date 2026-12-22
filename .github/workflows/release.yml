@@ -75,6 +75,8 @@ jobs:
             release/*.dmg
             release/*.zip
             release/*.exe
+            release/*.exe.blockmap
+            release/latest*.yml
           if-no-files-found: warn
 
   publish:
@@ -88,6 +90,17 @@ jobs:
         with:
           path: artifacts
           merge-multiple: true
+
+      # O app instalado lê estes arquivos para achar a versão nova.
+      - name: Check update files
+        working-directory: artifacts
+        run: |
+          for yml in latest.yml latest-mac.yml latest-linux.yml; do
+            test -f "$yml" || { echo "::error::falta $yml"; exit 1; }
+            sed -n 's/^ *- url: //p' "$yml" | while read -r file; do
+              test -f "$file" || { echo "::error::$yml aponta para $file, que não existe"; exit 1; }
+            done
+          done
 
       - name: Upload assets to GitHub Release
         uses: softprops/action-gh-release@v2
