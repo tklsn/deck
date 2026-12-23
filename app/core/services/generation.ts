@@ -13,7 +13,7 @@ import {
   type AIStatus,
   type DocumentKind,
   type Epic,
-  type ExportV2,
+  type ExportV3,
   type PipelineOptions,
   type PipelineState,
   type Provider,
@@ -21,6 +21,7 @@ import {
 import { createLLMProvider, isLocal, isProviderId } from "../adapters/LLMsManagement/providers";
 import { starterProjectDB as db } from "../database/StarterProjectDB";
 import type { GenerationErrorInfo } from "../domain/GenerationErrorInfo";
+import type { TaskStatus } from "../domain/TaskStatus";
 import { describeGenerationError } from "./generation_errors";
 import { getApiKey, getBaseUrl } from "./provider_settings";
 
@@ -87,6 +88,8 @@ export async function loadState(projectId: string): Promise<PipelineState> {
   });
   state.createdAt = new Date(project.createdAt ?? Date.now()).toISOString();
   if (project.usage) state.usage = { ...project.usage };
+  if (project.support) state.support = project.support;
+  if (project.source) state.source = project.source;
 
   for (const kind of DOCUMENT_KINDS) {
     const content = readContent(project[kind], status?.[kind]);
@@ -107,6 +110,7 @@ export async function loadState(projectId: string): Promise<PipelineState> {
       description: epic.description,
       features: epic.features ?? [],
       ...(bdd !== undefined ? { bdd } : {}),
+      ...(epic.priorities ? { priorities: epic.priorities } : {}),
       status: {
         ...(epicStatus?.bdd ? { bdd: epicStatus.bdd } : {}),
         ...(epicStatus?.userStories ? { userStories: epicStatus.userStories } : {}),
@@ -117,6 +121,8 @@ export async function loadState(projectId: string): Promise<PipelineState> {
         description: s.description,
         acceptanceCriteria: s.acceptanceCriteria,
         subtasks: s.subtasks,
+        ...(s.priority ? { priority: s.priority } : {}),
+        ...(s.status ? { progress: s.status } : {}),
       })),
     });
   }
@@ -170,7 +176,14 @@ export async function saveState(
       model: state.model,
       createdAt: new Date(state.createdAt),
     };
-    await db.starterProjects.put({ ...base, ...docs, ...(state.usage ? { usage: state.usage } : {}), updatedAt: now });
+    await db.starterProjects.put({
+      ...base,
+      ...docs,
+      ...(state.usage ? { usage: state.usage } : {}),
+      ...(state.support ? { support: state.support } : {}),
+      ...(state.source ? { source: state.source } : {}),
+      updatedAt: now,
+    });
 
     const status = await db.starterProjectStatuses.where("projectId").equals(state.id).first();
     await db.starterProjectStatuses.put({
@@ -206,6 +219,7 @@ export async function saveState(
         description: epic.description,
         features: epic.features,
         bdd: epic.bdd === undefined ? undefined : writeContent(epic.bdd, oldEpic?.bdd),
+        ...(epic.priorities ? { priorities: epic.priorities } : {}),
         createdAt,
         updatedAt: now,
       });
@@ -229,6 +243,8 @@ export async function saveState(
       for (const [j, story] of epic.userStories.entries()) {
         const old = oldStories.get(story.id);
         await db.starterProjectUserStories.put({
+          ...(story.progress ? { status: story.progress satisfies TaskStatus } : {}),
+          ...(story.priority ? { priority: story.priority } : {}),
           ...old,
           id: story.id,
           epicId: epic.id,
@@ -276,7 +292,7 @@ export async function generateProject(projectId: string, provider?: Provider): P
       for (const [kind, text] of entries) {
         // Só grava se o documento ainda está em geração (senão o final já foi gravado).
         if (state.status[kind] === "DOING")
-          await db.starterProjects.update(projectId, { [kind]: text, updatedAt: new Date() });
+          await db.starterProjects.update(projectId, { [kind as "projectPlan"]: text, updatedAt: new Date() });
       }
     });
   };
@@ -340,12 +356,12 @@ export async function resetProjectGeneration(id: string): Promise<void> {
 }
 
 /** JSON versionado do projeto (formato do @tklsn/generation-core). */
-export async function exportProjectJson(projectId: string): Promise<ExportV2> {
-  return exportProject(await loadState(projectId));
+export async function exportProjectJson(projectId: string): Promise<ExportV3> {
+  return exportProject(await loadState(projectId), "deck");
 }
 
 /**
- * Lê um export v1 ou v2. O envelope é validado de forma estrita (campo desconhecido é rejeitado); o conteúdo
+ * Lê um export v1, v2 ou v3. O envelope é validado de forma estrita (campo desconhecido é rejeitado); o conteúdo
  * passa pelo leitor tolerante, porque o `importProject` do pacote recusaria dados gerados pela 0.1.4.
  */
 function readExport(json: unknown): PipelineState {
@@ -359,19 +375,26 @@ function readExport(json: unknown): PipelineState {
   }
   const version = file?.schemaVersion;
   // Sem versão conhecida o pacote sempre lança (arquivo inválido ou versão não suportada).
-  if (version !== 1 && version !== 2) importProject(json);
+  if (version !== 1 && version !== 2 && version !== 3) importProject(json);
 
   // O envelope é conferido como v1, o formato em que o conteúdo é string livre.
-  const asText = (value: unknown) => (version === 2 && isObject(value) ? JSON.stringify(value) : value);
+  const asText = (value: unknown) => (version !== 1 && isObject(value) ? JSON.stringify(value) : value);
   const map = (list: unknown, fn: (item: Record<string, unknown>) => unknown) =>
     Array.isArray(list) ? list.map((item) => (isObject(item) ? fn(item) : item)) : list;
   const { usage: _usage, ...generation } = file.generation ?? {};
+  // Os campos da v3 saem do envelope; o importProject do fim os valida (e os recusa em arquivo v1 ou v2).
+  const { source: _source, support: _support, ...base } = file;
+  const story = ({ priority: _priority, progress: _progress, ...rest }: Record<string, unknown>) => rest;
   const v1 = {
-    ...file,
+    ...base,
     schemaVersion: 1,
-    generation: version === 2 ? generation : file.generation,
+    generation: version === 1 ? file.generation : generation,
     artifacts: map(file.artifacts, (a) => ({ ...a, content: asText(a.content) })),
-    epics: map(file.epics, (e) => (e.bdd === undefined ? e : { ...e, bdd: asText(e.bdd) })),
+    epics: map(file.epics, ({ priorities: _priorities, ...e }) => ({
+      ...e,
+      ...(e.bdd === undefined ? {} : { bdd: asText(e.bdd) }),
+      userStories: map(e.userStories, story),
+    })),
   };
   const envelope = ExportV1Schema.safeParse(v1);
   if (!envelope.success) {

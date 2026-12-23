@@ -169,6 +169,8 @@ pnpm test               # generation + IndexedDB tests (mocked AI provider)
 
 Projects can be exported and imported as versioned JSON (**Exportar projeto** on the project page, **Importar projeto** on the project list). The same file is the base for sending a project to Sofia.
 
+Foz can also open a project straight in the installed app through `deck://import?file=<percent-encoded absolute path>`. The app shows the path and asks before importing; only local `.deck.json` files are accepted. On Linux the AppImage has to be integrated into the desktop first (e.g. with AppImageLauncher or Gear Lever).
+
 **Build for production:**
 
 ```bash

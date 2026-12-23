@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { computed, onBeforeUnmount, ref } from "vue";
 import { useRouter } from "vue-router";
 import { Plus, Search, Upload } from "@lucide/vue";
 import Button from "#fobos-components/Button.vue";
@@ -53,7 +53,8 @@ const filtered = computed(() =>
   ),
 );
 const input = ref<HTMLInputElement>();
-const error = ref("");
+const error = useState("projectsError", () => ""); // app.vue também escreve, ao importar por deck://
+onBeforeUnmount(() => (error.value = ""));
 async function loadFile(event: Event) {
   const target = event.target as HTMLInputElement;
   const file = target.files?.[0];

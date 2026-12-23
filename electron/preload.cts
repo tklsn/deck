@@ -21,6 +21,18 @@ contextBridge.exposeInMainWorld("electronUpdate", {
   manualVersion: (): Promise<string | null> => ipcRenderer.invoke("update:manual-version"),
 });
 
+// Projeto aberto por deck://import: entrega só o texto do arquivo que o usuário confirmou.
+contextBridge.exposeInMainWorld("electronImport", {
+  onProject: (listener: (text: string) => void) => {
+    const take = async () => {
+      let text: string | null;
+      while ((text = await ipcRenderer.invoke("import:take")) !== null) listener(text);
+    };
+    ipcRenderer.on("import:ready", take);
+    void take(); // o pedido pode ter chegado antes desta tela
+  },
+});
+
 // Botões da janela desenhados no app (no macOS ficam os nativos).
 contextBridge.exposeInMainWorld("electronWindow", {
   minimize: () => ipcRenderer.send("window:minimize"),

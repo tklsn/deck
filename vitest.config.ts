@@ -5,7 +5,7 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   resolve: { alias: { "@": path.resolve(import.meta.dirname, "./app") } },
   test: {
-    include: ["app/**/*.test.ts"],
+    include: ["{app,electron}/**/*.test.ts"],
     setupFiles: ["fake-indexeddb/auto"], // IndexedDB em memória para o Dexie
   },
 });
