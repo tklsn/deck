@@ -1,6 +1,22 @@
 # Changelog
 
 
+## v2.2.0
+
+[compare changes](https://github.com/tklsn/deck/compare/v2.1.1...v2.2.0)
+
+### 🚀 Enhancements
+
+- Formato v3 na importação e exportação, e abertura por deck://import ([b74aa61](https://github.com/tklsn/deck/commit/b74aa61))
+
+### 📖 Documentation
+
+- Remove o e-mail local do changelog ([e1b78f6](https://github.com/tklsn/deck/commit/e1b78f6))
+
+### ❤️ Contributors
+
+- Sidney Alex
+
 ## v2.1.1
 
 [compare changes](https://github.com/tklsn/deck/compare/v2.1.0...v2.1.1)
