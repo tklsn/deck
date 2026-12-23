@@ -26,7 +26,7 @@
     "@tailwindcss/typography": "^0.5.20",
     "@tailwindcss/vite": "^4.3.3",
     "@tklsn/fobos": "0.4.0",
-    "@tklsn/generation-core": "^0.2.2",
+    "@tklsn/generation-core": "^0.3.0",
     "@vueuse/core": "^14.4.0",
     "dexie": "^4.4.6",
     "dompurify": "^3.4.15",
@@ -72,6 +72,12 @@
     "appId": "br.com.tksn.deck",
     "icon": "build/icon.png",
     "asar": true,
+    "protocols": {
+      "name": "D.E.C.K",
+      "schemes": [
+        "deck"
+      ]
+    },
     "directories": {
       "output": "release"
     },

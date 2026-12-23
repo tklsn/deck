@@ -12,5 +12,6 @@
     "sourceMap": true,
     "esModuleInterop": true
   },
-  "include": ["electron/**/*.ts", "electron/**/*.cts"]
+  "include": ["electron/**/*.ts", "electron/**/*.cts"],
+  "exclude": ["electron/**/*.test.ts"]
 }

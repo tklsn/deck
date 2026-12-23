@@ -1,4 +1,4 @@
-import { MockProvider, createState, exampleFromSchema, type MockCall } from "@tklsn/generation-core";
+import { MockProvider, createState, exampleFromSchema, exportProject, type MockCall } from "@tklsn/generation-core";
 import { beforeEach, describe, expect, it } from "vitest";
 import { starterProjectDB as db } from "../database/StarterProjectDB";
 import {
@@ -179,10 +179,54 @@ describe("exportar / importar projeto (.json)", () => {
 
     const after = await loadState(newId);
     const strip = (s: object) =>
-      JSON.parse(JSON.stringify(s, (k, v) => (k === "id" || k === "originalId" ? undefined : v)));
+      JSON.parse(JSON.stringify(s, (k, v) => (["id", "originalId", "source"].includes(k) ? undefined : v)));
     expect(strip(after)).toEqual(strip(before));
     expect(await db.starterProjects.count()).toBe(2);
     expect((await db.starterProjects.get(newId))?.userId).toBe("local");
+  });
+
+  it("guarda e devolve o que só os outros apps usam (v3), sem perder nada", async () => {
+    const state = createState({ title: "Loja", prompt: "p", provider: "ollama", model: "m" });
+    state.epics = [
+      {
+        id: "e",
+        name: "E",
+        description: "d",
+        features: [],
+        status: { bdd: "PENDING", userStories: "SUCCESS" },
+        priorities: [{ method: "MOSCOW", fields: { category: "MUST" } }],
+        userStories: [{ id: "s", title: "H", description: "d", priority: "must", progress: "DONE" }],
+      },
+    ];
+    state.support = {
+      decisions: [
+        {
+          id: "d",
+          question: "Qual banco?",
+          state: "DECIDED",
+          chosenOptionId: "o",
+          justification: "",
+          options: [{ id: "o", label: "Postgres", origin: "USER", inMatrix: true }],
+          criteria: [],
+          scores: [],
+        },
+      ],
+      assumptions: [{ id: "a", text: "mil usuários", state: "OPEN", origin: "USER", links: [{ decisionId: "d" }] }],
+      risks: [{ id: "r", text: "atraso", probability: 1, impact: 3, state: "CONFIRMED", origin: "USER" }],
+    };
+    const id = await importProjectJson(JSON.stringify(exportProject(state, "sofia")));
+    expect((await db.starterProjects.get(id))?.source).toEqual({ app: "sofia", projectId: state.id });
+
+    const out = JSON.parse(JSON.stringify(await exportProjectJson(id)));
+    expect(out.source).toEqual({ app: "deck", projectId: id });
+    expect(out.epics[0].priorities).toEqual(state.epics[0]!.priorities);
+    expect(out.epics[0].userStories[0]).toMatchObject({ priority: "must", progress: "DONE" });
+    const noIds = (s: unknown) => JSON.parse(JSON.stringify(s), (k, v) => (/^id$|Id$/.test(k) ? undefined : v));
+    expect(noIds(out.support)).toEqual(noIds(state.support));
+    expect(out.support.assumptions[0].links[0].decisionId).toBe(out.support.decisions[0].id);
+
+    out.support.risks[0].apiKey = "x";
+    await expect(importProjectJson(JSON.stringify(out))).rejects.toThrow(/apiKey/);
   });
 
   it("arquivo de versão desconhecida: erro claro e nada gravado", async () => {
@@ -285,13 +329,13 @@ describe("importar export v1 e v2", () => {
     expect((await epicsOf(other))[0]!.bdd).toBe('{"cenarios":[1]}');
   });
 
-  it("v2 ida e volta preserva objetos e usage", async () => {
+  it("ida e volta preserva objetos e usage", async () => {
     const id = await newProject();
     await generateProject(id, new MockProvider(twoEpics));
     await db.starterProjects.update(id, { usage: { inputTokens: 10, outputTokens: 20 } });
 
     const file = await exportProjectJson(id);
-    expect(file.schemaVersion).toBe(2);
+    expect(file.schemaVersion).toBe(3);
     expect(file.generation.usage).toEqual({ inputTokens: 10, outputTokens: 20 });
     expect(file.artifacts[0]!.content).toBeTypeOf("object");
 

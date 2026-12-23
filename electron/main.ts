@@ -1,7 +1,9 @@
-import { app, BrowserWindow, ipcMain, Menu, net, protocol, safeStorage, shell } from "electron";
+import { app, BrowserWindow, dialog, ipcMain, Menu, net, protocol, safeStorage, shell } from "electron";
 import pkg from "electron-updater";
+import { lstat, readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { importPathFromUrl } from "./deepLink.js";
 const { autoUpdater } = pkg;
 
 const __filename = fileURLToPath(import.meta.url);
@@ -101,6 +103,54 @@ function createMainWindow() {
   });
 }
 
+// Projetos abertos por deck://import?file=..., à espera de o renderer buscar.
+const pendingImports: string[] = [];
+const maxImportBytes = 50 * 1024 * 1024;
+let confirmingImport = false;
+
+async function readProjectFile(file: string): Promise<string> {
+  const info = await lstat(file);
+  if (!info.isFile() || info.size > maxImportBytes) throw new Error("não é um arquivo regular de até 50 MB");
+  return readFile(file, "utf8");
+}
+
+async function openDeckUrl(url: string) {
+  await app.whenReady(); // no macOS o open-url pode chegar antes
+  const file = importPathFromUrl(url);
+  // Uma confirmação por vez: um clique repetido não importa em dobro e um site não empilha diálogos.
+  if (!file || confirmingImport) return;
+  confirmingImport = true;
+  try {
+    if (!mainWindow) createMainWindow();
+    const { response } = await dialog.showMessageBox(mainWindow!, {
+      type: "question",
+      message: "Importar este projeto para o D.E.C.K?",
+      detail: file,
+      buttons: ["Importar", "Cancelar"],
+      defaultId: 1,
+      cancelId: 1,
+    });
+    if (response !== 0) return;
+    const text = await readProjectFile(file).catch((error: unknown) => {
+      console.error("Falha ao ler o projeto:", error);
+      return ""; // texto inválido: o renderer mostra o erro de importação
+    });
+    pendingImports.push(text);
+    mainWindow?.webContents.send("import:ready");
+  } finally {
+    confirmingImport = false;
+  }
+}
+
+// No Windows e no Linux o link chega como argumento; no macOS, por open-url.
+function openDeckUrlFrom(argv: string[]) {
+  const url = argv.find((arg) => /^deck:/i.test(arg));
+  if (url) void openDeckUrl(url);
+}
+
+// Cada pedido sai da fila uma única vez.
+ipcMain.handle("import:take", () => pendingImports.shift() ?? null);
+
 // Safe storage IPC handlers — encrypt/decrypt API keys using OS keychain
 ipcMain.handle("safe-storage:encrypt", (_event, plaintext: string): string => {
   if (!safeStorage.isEncryptionAvailable()) return plaintext;
@@ -122,7 +172,27 @@ ipcMain.handle("window:is-maximized", () => mainWindow?.isMaximized() ?? false);
 
 ipcMain.handle("update:manual-version", () => manualUpdate);
 
+app.on("open-url", (event, url) => {
+  event.preventDefault();
+  void openDeckUrl(url);
+});
+
+const isFirstInstance = app.requestSingleInstanceLock();
+if (!isFirstInstance) app.quit();
+
+app.on("second-instance", (_event, argv) => {
+  if (mainWindow?.isMinimized()) mainWindow.restore();
+  mainWindow?.show();
+  mainWindow?.focus();
+  openDeckUrlFrom(argv);
+});
+
+// Nome do .desktop gerado pelo electron-builder; sem o sufixo, o registro do protocolo falha no Linux.
+if (process.platform === "linux") app.setDesktopName("deck.desktop");
+
 app.whenReady().then(() => {
+  if (!isFirstInstance) return;
+  if (app.isPackaged) app.setAsDefaultProtocolClient("deck");
   registerAppProtocol();
   // Sem menu, o macOS perde Cmd+C, Cmd+V e Cmd+Q.
   Menu.setApplicationMenu(
@@ -132,6 +202,7 @@ app.whenReady().then(() => {
   );
   createMainWindow();
   initAutoUpdater();
+  openDeckUrlFrom(process.argv);
 
   app.on("activate", () => {
     if (BrowserWindow.getAllWindows().length === 0) {

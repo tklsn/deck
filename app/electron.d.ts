@@ -5,6 +5,7 @@ interface Window {
   };
   electronMeta?: { platform: string };
   electronUpdate?: { manualVersion(): Promise<string | null> };
+  electronImport?: { onProject(listener: (text: string) => void): void };
   electronWindow?: {
     minimize(): void;
     toggleMaximize(): void;
