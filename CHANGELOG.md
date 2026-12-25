@@ -19,7 +19,7 @@
 
 ### ❤️ Contributors
 
-- Sidney Alex <silvercenturion2@gmail.com>
+- Sidney Alex
 
 ## v2.2.0
 
@@ -99,7 +99,7 @@
 
 ### ❤️ Contributors
 
-- Sidney Alex <silvercenturion2@gmail.com>
+- Sidney Alex
 
 ## v2.0.0
 
@@ -177,7 +177,7 @@
 
 ### ❤️ Contributors
 
-- Sidney Alex <silvercenturion2@gmail.com>
+- Sidney Alex
 
 ## v1.10.0
 
@@ -194,7 +194,7 @@
 
 ### ❤️ Contributors
 
-- Sidney Alex <silvercenturion2@gmail.com>
+- Sidney Alex
 
 ## v1.8.0
 
@@ -210,7 +210,7 @@
 
 ### ❤️ Contributors
 
-- Sidney Alex <silvercenturion2@gmail.com>
+- Sidney Alex
 
 ## v1.7.0
 
@@ -235,7 +235,7 @@
 
 ### ❤️ Contributors
 
-- Sidney Alex <silvercenturion2@gmail.com>
+- Sidney Alex
 
 ## v1.6.0
 
@@ -248,7 +248,7 @@
 
 ### ❤️ Contributors
 
-- Sidney Alex <silvercenturion2@gmail.com>
+- Sidney Alex
 
 ## v1.5.1
 
@@ -268,7 +268,7 @@
 
 ### ❤️ Contributors
 
-- Sidney Alex <silvercenturion2@gmail.com>
+- Sidney Alex
 
 ## v1.4.0
 
@@ -284,7 +284,7 @@
 
 ### ❤️ Contributors
 
-- Sidney Alex <silvercenturion2@gmail.com>
+- Sidney Alex
 
 ## v1.3.2
 
@@ -296,7 +296,7 @@
 
 ### ❤️ Contributors
 
-- Sidney Alex <silvercenturion2@gmail.com>
+- Sidney Alex
 
 ## v1.3.1
 
@@ -308,7 +308,7 @@
 
 ### ❤️ Contributors
 
-- Sidney Alex <silvercenturion2@gmail.com>
+- Sidney Alex
 
 ## v1.3.0
 
@@ -335,7 +335,7 @@
 
 ### ❤️ Contributors
 
-- Sidney Alex <silvercenturion2@gmail.com>
+- Sidney Alex
 - Claude <noreply@anthropic.com>
 
 ## v1.2.3
@@ -348,7 +348,7 @@
 
 ### ❤️ Contributors
 
-- Sidney Alex <silvercenturion2@gmail.com>
+- Sidney Alex
 
 ## v1.2.2
 
@@ -360,7 +360,7 @@
 
 ### ❤️ Contributors
 
-- Sidney Alex <silvercenturion2@gmail.com>
+- Sidney Alex
 
 ## v1.2.1
 
@@ -372,7 +372,7 @@
 
 ### ❤️ Contributors
 
-- Sidney Alex <silvercenturion2@gmail.com>
+- Sidney Alex
 
 ## v1.2.0
 
@@ -390,7 +390,7 @@
 
 ### ❤️ Contributors
 
-- Sidney Alex <silvercenturion2@gmail.com>
+- Sidney Alex
 
 ## v1.1.0
 
@@ -405,7 +405,7 @@
 
 ### ❤️ Contributors
 
-- Sidney Alex <silvercenturion2@gmail.com>
+- Sidney Alex
 
 ## v1.0.1
 
