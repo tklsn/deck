@@ -1,4 +1,4 @@
-import { KEYED_PROVIDERS, URL_PROVIDERS } from "../adapters/LLMsManagement/providers";
+import { KEYED_PROVIDERS, URL_PROVIDERS, isLocal, type ProviderId } from "../adapters/LLMsManagement/providers";
 
 const KEY_PREFIX = "provider_settings:apiKey:";
 const URL_PREFIX = "provider_settings:baseUrl:";
@@ -127,4 +127,44 @@ export function setDefaultModel(provider: string, model: string): void {
   const value = model.trim();
   if (value) localStorage.setItem(MODEL_PREFIX + provider, value);
   else localStorage.removeItem(MODEL_PREFIX + provider);
+}
+
+// ─── geração (perfil e paralelismo) ──────────────────────────────────────────
+
+export interface GenerationSettings {
+  profile: "default" | "compact";
+  concurrency: number;
+}
+
+const GENERATION_PREFIX = "provider_settings:generation:";
+const MAX_CONCURRENCY = 8;
+
+// Servidor local atende um pedido por vez; no custom e no OpenCode não se sabe o que há atrás.
+function defaultConcurrency(provider: ProviderId): number {
+  return isLocal(provider) || provider === "custom" || provider === "opencodeServer" ? 1 : 4;
+}
+
+function sanitize(provider: ProviderId, settings: Partial<GenerationSettings> | null): GenerationSettings {
+  const concurrency = settings?.concurrency;
+  return {
+    profile: settings?.profile === "compact" ? "compact" : "default",
+    concurrency:
+      typeof concurrency === "number" && Number.isFinite(concurrency)
+        ? Math.min(MAX_CONCURRENCY, Math.max(1, Math.round(concurrency)))
+        : defaultConcurrency(provider),
+  };
+}
+
+export function getGenerationSettings(provider: ProviderId): GenerationSettings {
+  let stored: Partial<GenerationSettings> | null = null;
+  try {
+    if (_hasLocalStorage()) stored = JSON.parse(localStorage.getItem(GENERATION_PREFIX + provider) ?? "null");
+  } catch {
+    // Valor corrompido: vale o padrão.
+  }
+  return sanitize(provider, stored);
+}
+
+export function setGenerationSettings(provider: ProviderId, settings: GenerationSettings): void {
+  localStorage.setItem(GENERATION_PREFIX + provider, JSON.stringify(sanitize(provider, settings)));
 }

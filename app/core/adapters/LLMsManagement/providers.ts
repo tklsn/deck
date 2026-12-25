@@ -173,6 +173,8 @@ export interface ProviderConnection {
   /** URL escolhida pelo usuário; sem ela, a padrão do provedor. */
   baseURL?: string | null;
   fetch?: typeof fetch;
+  /** Perfil "compact": em servidor local, limita a amostragem. */
+  compact?: boolean;
 }
 
 /** URL efetiva, sempre terminada em `/`. Vazia quando o `custom` ainda não tem URL. */
@@ -181,6 +183,13 @@ export function resolveBaseURL(id: ProviderId, baseURL?: string | null): string 
   if (!url) return "";
   return url.endsWith("/") ? url : `${url}/`;
 }
+
+// A amostragem local do generation-core (que não a exporta). Só no "compact", que pede um campo por vez:
+// sem o limite, um modelo pequeno em loop só para no timeout; no "default", o artefato inteiro seria cortado.
+const COMPACT_SAMPLING = {
+  sampling: { max_tokens: 2048 },
+  chatSampling: { temperature: 0.2, max_tokens: 2048 },
+};
 
 // O Ollama liga o raciocínio por padrão: modelos como o qwen3.5 gastam o contexto inteiro
 // (4096 tokens) pensando e devolvem resposta vazia.
@@ -207,5 +216,6 @@ export function createLLMProvider(id: ProviderId, conn: ProviderConnection = {})
     defaultHeaders: def.headers,
     normalizeModel: def.normalizeModel,
     fetch: id === "ollama" ? withoutReasoning(conn.fetch) : conn.fetch,
+    ...(conn.compact && isLocal(id) ? COMPACT_SAMPLING : {}),
   });
 }

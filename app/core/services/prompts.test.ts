@@ -1,6 +1,5 @@
-// Fotografia do que o D.E.C.K manda ao modelo (prompts v1 do @tklsn/generation-core).
-// O snapshot foi gerado quando o pacote ainda era idêntico à geração antiga do deck
-// (teste de equivalência, removido junto com ela). Se uma atualização do pacote mudar
+// Fotografia do que o D.E.C.K manda ao modelo (prompts atuais do @tklsn/generation-core).
+// Se uma atualização do pacote mudar
 // prompts ou tools, este teste falha: confira a mudança e atualize com `vitest -u`.
 import {
   DOCUMENT_STEPS,

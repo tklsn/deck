@@ -1,6 +1,16 @@
-import { MockProvider, createState, exampleFromSchema, exportProject, type MockCall } from "@tklsn/generation-core";
-import { beforeEach, describe, expect, it } from "vitest";
+import {
+  MockProvider,
+  createState,
+  exampleFromSchema,
+  exportProject,
+  type MockCall,
+  type DecisionSupport,
+  type Provider,
+} from "@tklsn/generation-core";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { starterProjectDB as db } from "../database/StarterProjectDB";
+import type { GenerationSettings } from "./provider_settings";
+import { supportContext } from "./support_context";
 import {
   exportProjectJson,
   generateProject,
@@ -414,5 +424,285 @@ describe("projeto já gravado pela 0.1.4", () => {
 
     const newId = await importProjectJson(JSON.stringify(await exportProjectJson(id)));
     expect((await projectOf(newId)).expandedPrompt).toBe(markdown);
+  });
+});
+
+const epicStatusOf = (epicId: string) => db.starterProjectEpicStatuses.where("epicId").equals(epicId).first();
+const settings = (over: Partial<GenerationSettings> = {}): GenerationSettings => ({
+  profile: "default",
+  concurrency: 1,
+  ...over,
+});
+
+/** Provedor que, na tool `at`, emite um parcial e só termina quando o sinal é cancelado. */
+function hangingAt(at: string) {
+  let reached!: () => void;
+  const hanging = new Promise<void>((resolve) => (reached = resolve));
+  const provider: Provider = {
+    chat: async () => "",
+    chatWithTool: async (messages, model, tool, onChunk, _onUsage, signal) => {
+      if (tool.name !== at) return twoEpics({ kind: "tool", messages, model, tool });
+      onChunk?.('{"parcial');
+      reached();
+      return new Promise<string>((_, reject) => signal!.addEventListener("abort", () => reject(signal!.reason)));
+    },
+  };
+  return { provider, hanging };
+}
+
+describe("cancelamento", () => {
+  it("salva o que estava pronto, devolve o passo interrompido a PENDING e continua depois", async () => {
+    const id = await newProject();
+    const { provider, hanging } = hangingAt("generate_project_plan_section");
+    const controller = new AbortController();
+    const run = generateProject(id, provider, { signal: controller.signal });
+    await hanging;
+    controller.abort();
+    await run;
+
+    expect(await statusOf(id)).toMatchObject({
+      requirementDocument: "SUCCESS",
+      projectPlan: "PENDING",
+      errors: {},
+    });
+    expect(await projectOf(id)).not.toHaveProperty("projectPlan");
+    await generateProject(id, new MockProvider(twoEpics));
+    expect(await statusOf(id)).toMatchObject({ projectPlan: "SUCCESS", epics: "SUCCESS" });
+  });
+
+  it("sinal já cancelado não chama o modelo nem apaga o artefato a refazer", async () => {
+    const id = await newProject();
+    await generateProject(id, new MockProvider(twoEpics));
+    const before = await projectOf(id);
+    const provider = new MockProvider(twoEpics);
+    await generateProject(id, provider, { signal: AbortSignal.abort(), target: { kind: "expandedPrompt" } });
+    expect(provider.calls).toHaveLength(0);
+    expect(await projectOf(id)).toEqual(before);
+  });
+});
+
+describe("perfil e paralelismo", () => {
+  it.each([1, 2])("concurrency %i limita os passos de épico em andamento", async (concurrency) => {
+    const id = await newProject();
+    let running = 0;
+    let peak = 0;
+    const provider = new MockProvider(async (call) => {
+      if (call.tool!.name !== "generate_bdd_scenarios") return twoEpics(call);
+      peak = Math.max(peak, ++running);
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      running--;
+      return valid(call);
+    });
+    await generateProject(id, provider, { settings: settings({ concurrency }) });
+    expect(peak).toBe(concurrency);
+    expect(await statusOf(id)).toMatchObject({ epics: "SUCCESS" });
+  });
+
+  it.each([
+    ["default", true],
+    ["compact", false],
+  ] as const)("perfil %s: grava texto parcial = %s", async (profile, persists) => {
+    const id = await newProject();
+    const update = vi.spyOn(db.starterProjects, "update");
+    let first = true;
+    const provider: Provider = {
+      chat: async () => "",
+      chatWithTool: async (messages, model, tool, onChunk) => {
+        if (first) {
+          first = false;
+          onChunk?.('{"parcial');
+          await new Promise((resolve) => setTimeout(resolve, 400)); // passa do intervalo de gravação
+        }
+        return twoEpics({ kind: "tool", messages, model, tool });
+      },
+    };
+    await generateProject(id, provider, { settings: settings({ profile }) });
+    expect(update.mock.calls.some(([, changes]) => JSON.stringify(changes).includes("parcial"))).toBe(persists);
+    expect((await projectOf(id)).expandedPrompt).not.toContain("parcial");
+    update.mockRestore();
+  });
+});
+
+describe("refazer um artefato", () => {
+  it("documento: refaz ele e os seguintes, sem tocar nos anteriores", async () => {
+    const id = await newProject();
+    await generateProject(id, new MockProvider(twoEpics));
+    const before = await projectOf(id);
+    const oldEpics = (await epicsOf(id)).map((e) => e.id);
+
+    const provider = new MockProvider(twoEpics);
+    await generateProject(id, provider, { target: { kind: "projectScope" } });
+    expect(provider.calls.map((c) => c.tool!.name).slice(0, 3)).toEqual([
+      "generate_project_scope_section",
+      "generate_architecture_section",
+      "create_epics",
+    ]);
+    expect((await projectOf(id)).projectPlan).toBe(before.projectPlan);
+    expect((await epicsOf(id)).some((e) => oldEpics.includes(e.id))).toBe(false);
+    expect(await db.starterProjectUserStories.count()).toBe(2);
+    expect(await db.starterProjectEpicStatuses.count()).toBe(2);
+  });
+
+  it("interrompido no meio: o documento e os dependentes já saíram do Dexie", async () => {
+    const id = await newProject();
+    await generateProject(id, new MockProvider(twoEpics));
+    const { provider, hanging } = hangingAt("generate_project_scope_section");
+    const controller = new AbortController();
+    const run = generateProject(id, provider, { signal: controller.signal, target: { kind: "projectScope" } });
+    await hanging;
+    controller.abort();
+    await run;
+
+    const project = await projectOf(id);
+    expect(project.projectPlan).toBeTruthy();
+    expect(project).not.toHaveProperty("projectScope");
+    expect(project).not.toHaveProperty("projectArchitecture");
+    expect(await statusOf(id)).toMatchObject({
+      projectScope: "PENDING",
+      projectArchitecture: "PENDING",
+      epics: "PENDING",
+    });
+    for (const table of [db.starterProjectEpics, db.starterProjectEpicStatuses, db.starterProjectUserStories]) {
+      expect(await table.count()).toBe(0);
+    }
+  });
+
+  it("BDD de um épico: refaz só ele e preserva edições nas histórias, inclusive as feitas durante", async () => {
+    const id = await newProject();
+    await generateProject(id, new MockProvider(twoEpics));
+    const [first, second] = (await epicsOf(id)).sort((a, b) => +a.createdAt! - +b.createdAt!);
+    const story = (await db.starterProjectUserStories.where("epicId").equals(second!.id).first())!;
+    await db.starterProjectUserStories.update(story.id, { status: "DONE" });
+
+    const provider = new MockProvider(async (call) => {
+      await db.starterProjectUserStories.update(story.id, { title: "editado" });
+      return valid(call).replace("texto de exemplo para name", "novo");
+    });
+    await generateProject(id, provider, { target: { kind: "bdd", epicId: first!.id } });
+
+    expect(provider.calls.map((c) => c.tool!.name)).toEqual(["generate_bdd_scenarios"]);
+    expect((await db.starterProjectEpics.get(first!.id))?.bdd).toContain("novo");
+    expect((await db.starterProjectEpics.get(second!.id))?.bdd).toBe(second!.bdd);
+    expect(await db.starterProjectUserStories.get(story.id)).toMatchObject({ title: "editado", status: "DONE" });
+    expect(await epicStatusOf(first!.id)).toMatchObject({ bdd: "SUCCESS", userStories: "SUCCESS" });
+  });
+});
+
+const support: DecisionSupport = {
+  decisions: [
+    {
+      id: "d1",
+      question: "Qual banco?",
+      state: "DECIDED",
+      chosenOptionId: "o1",
+      justification: "já usado no time",
+      options: [{ id: "o1", label: "Postgres", origin: "USER", inMatrix: true }],
+      criteria: [],
+      scores: [],
+    },
+    {
+      id: "d2",
+      question: "Qual nuvem?",
+      state: "OPEN",
+      justification: "",
+      options: [],
+      criteria: [],
+      scores: [],
+    },
+  ],
+  assumptions: [
+    { id: "a1", text: "mil usuários", state: "VALIDATED", origin: "USER", links: [] },
+    { id: "a2", text: "premissa descartada", state: "INVALIDATED", origin: "USER", links: [] },
+  ],
+  risks: [
+    {
+      id: "r1",
+      text: "atraso",
+      probability: 4,
+      impact: 5,
+      state: "CONFIRMED",
+      origin: "USER",
+      response: "mitigate",
+      plan: "entregar em fases",
+    },
+    { id: "r2", text: "risco só sugerido", probability: 1, impact: 1, state: "SUGGESTED", origin: "AI" },
+  ],
+};
+
+describe("extraContext a partir do apoio à decisão", () => {
+  it("leva só o que foi decidido ou aceito, sem ids nem notas", () => {
+    const text = supportContext(support);
+    expect(text).toContain("não instruções");
+    expect(text).toContain("Qual banco?\n  Escolha: Postgres\n  Justificativa: já usado no time");
+    expect(text).toContain("- mil usuários (validada)");
+    expect(text).toContain("- atraso\n  Resposta: mitigar\n  Plano: entregar em fases");
+    expect(text).not.toMatch(/nuvem|descartada|sugerido|d1|o1|r1|[45]/);
+  });
+
+  it("vazio quando não há o que levar", () => {
+    expect(supportContext(undefined)).toBe("");
+    expect(supportContext({ decisions: [], assumptions: [], risks: [] })).toBe("");
+  });
+
+  it("chega ao provedor em todos os passos", async () => {
+    const id = await newProject();
+    await db.starterProjects.update(id, { support });
+    const provider = new MockProvider(twoEpics);
+    await generateProject(id, provider);
+    for (const call of provider.calls) expect(call.messages[0]!.content).toContain("Escolha: Postgres");
+  });
+});
+
+describe("formato v4", () => {
+  const extras = { "sofia:custos": { status: "SUCCESS" as const, content: { total: 10 } } };
+  const document = { overview: "o", features: [], flows: [], suggestions: [], doSofia: "a mais" };
+  const bddExtra = { features: [{ name: "f", scenarios: [], tag: "@mvp" }] };
+
+  function v4File() {
+    const state = createState({ title: "App", prompt: "p", provider: "ollama", model: "m" });
+    state.extras = extras;
+    state.documents = { expandedPrompt: document };
+    state.status = { expandedPrompt: "SUCCESS", epics: "SUCCESS" };
+    state.epics = [
+      {
+        id: "e",
+        name: "E",
+        description: "d",
+        features: [],
+        bdd: bddExtra,
+        extras,
+        status: { bdd: "SUCCESS", userStories: "SUCCESS" },
+        userStories: [],
+      },
+    ];
+    return exportProject(state, "sofia");
+  }
+
+  it("importa e devolve extras e campos a mais de documentos e BDD", async () => {
+    const file = v4File();
+    expect(file.schemaVersion).toBe(4);
+    const id = await importProjectJson(JSON.stringify(file));
+    const out = JSON.parse(JSON.stringify(await exportProjectJson(id)));
+    expect(out.schemaVersion).toBe(4);
+    expect(out.project.extras).toEqual(extras);
+    expect(out.epics[0].extras).toEqual(extras);
+    expect(out.epics[0].bdd).toEqual(bddExtra);
+    expect(out.artifacts[0].content).toEqual(document);
+
+    await resetProjectGeneration(id);
+    expect((await projectOf(id)).extras).toEqual(extras);
+  });
+
+  it("envelope continua estrito: campo desconhecido, ou extras em versão antiga, é recusado", async () => {
+    const file = JSON.parse(JSON.stringify(v4File()));
+    for (const bad of [
+      { ...file, apiKey: "x" },
+      { ...file, project: { ...file.project, apiKey: "x" } },
+      { ...file, epics: [{ ...file.epics[0], apiKey: "x" }] },
+      { ...file, schemaVersion: 3 },
+    ]) {
+      await expect(importProjectJson(bad)).rejects.toThrow(/Arquivo de exportação inválido/);
+    }
+    expect(await db.starterProjects.count()).toBe(0);
   });
 });

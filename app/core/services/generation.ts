@@ -9,11 +9,11 @@ import {
   createState,
   exportProject,
   importProject,
+  retryArtifact,
   runPipeline,
   type AIStatus,
   type DocumentKind,
   type Epic,
-  type ExportV3,
   type PipelineOptions,
   type PipelineState,
   type Provider,
@@ -21,9 +21,11 @@ import {
 import { createLLMProvider, isLocal, isProviderId } from "../adapters/LLMsManagement/providers";
 import { starterProjectDB as db } from "../database/StarterProjectDB";
 import type { GenerationErrorInfo } from "../domain/GenerationErrorInfo";
+import type { GenerationTarget } from "../domain/GenerationTarget";
 import type { TaskStatus } from "../domain/TaskStatus";
 import { describeGenerationError } from "./generation_errors";
-import { getApiKey, getBaseUrl } from "./provider_settings";
+import { getApiKey, getBaseUrl, getGenerationSettings, type GenerationSettings } from "./provider_settings";
+import { supportContext } from "./support_context";
 
 // Modelo padrão que o deck usava quando o projeto não tinha modelo.
 const DEFAULT_MODEL = "openai/gpt-4o-mini";
@@ -90,6 +92,7 @@ export async function loadState(projectId: string): Promise<PipelineState> {
   if (project.usage) state.usage = { ...project.usage };
   if (project.support) state.support = project.support;
   if (project.source) state.source = project.source;
+  if (project.extras) state.extras = project.extras;
 
   for (const kind of DOCUMENT_KINDS) {
     const content = readContent(project[kind], status?.[kind]);
@@ -111,6 +114,7 @@ export async function loadState(projectId: string): Promise<PipelineState> {
       features: epic.features ?? [],
       ...(bdd !== undefined ? { bdd } : {}),
       ...(epic.priorities ? { priorities: epic.priorities } : {}),
+      ...(epic.extras ? { extras: epic.extras } : {}),
       status: {
         ...(epicStatus?.bdd ? { bdd: epicStatus.bdd } : {}),
         ...(epicStatus?.userStories ? { userStories: epicStatus.userStories } : {}),
@@ -182,6 +186,7 @@ export async function saveState(
       ...(state.usage ? { usage: state.usage } : {}),
       ...(state.support ? { support: state.support } : {}),
       ...(state.source ? { source: state.source } : {}),
+      ...(state.extras ? { extras: state.extras } : {}),
       updatedAt: now,
     });
 
@@ -220,6 +225,7 @@ export async function saveState(
         features: epic.features,
         bdd: epic.bdd === undefined ? undefined : writeContent(epic.bdd, oldEpic?.bdd),
         ...(epic.priorities ? { priorities: epic.priorities } : {}),
+        ...(epic.extras ? { extras: epic.extras } : {}),
         createdAt,
         updatedAt: now,
       });
@@ -241,18 +247,18 @@ export async function saveState(
       const storyIds = new Set(epic.userStories.map((s) => s.id));
       for (const id of oldStories.keys()) if (!storyIds.has(id)) await db.starterProjectUserStories.delete(id);
       for (const [j, story] of epic.userStories.entries()) {
-        const old = oldStories.get(story.id);
+        // A geração nunca altera uma história (refazer cria ids novos): a que já existe fica como o usuário deixou.
+        if (oldStories.has(story.id)) continue;
         await db.starterProjectUserStories.put({
           ...(story.progress ? { status: story.progress satisfies TaskStatus } : {}),
           ...(story.priority ? { priority: story.priority } : {}),
-          ...old,
           id: story.id,
           epicId: epic.id,
           title: story.title,
           description: story.description,
           acceptanceCriteria: story.acceptanceCriteria,
           subtasks: story.subtasks,
-          createdAt: old?.createdAt ?? new Date(now.getTime() + j),
+          createdAt: new Date(now.getTime() + j),
           updatedAt: now,
         });
       }
@@ -260,12 +266,24 @@ export async function saveState(
   });
 }
 
-function providerFor(state: PipelineState) {
-  const id = isProviderId(state.provider) ? state.provider : "ollama";
+const providerIdOf = (state: PipelineState) => (isProviderId(state.provider) ? state.provider : "ollama");
+
+function providerFor(state: PipelineState, settings: GenerationSettings) {
+  const id = providerIdOf(state);
   return createLLMProvider(id, {
     apiKey: isLocal(id) ? null : getApiKey(id),
     baseURL: getBaseUrl(id),
+    compact: settings.profile === "compact",
   });
+}
+
+export interface GenerateOptions {
+  /** Sem elas, as salvas para o provedor (um worker não tem localStorage: mande sempre). */
+  settings?: GenerationSettings;
+  /** Cancela: o passo interrompido volta a PENDING e o que já estava pronto fica. */
+  signal?: AbortSignal;
+  /** Refaz este artefato e o que depende dele; sem ele, continua de onde parou. */
+  target?: GenerationTarget;
 }
 
 /**
@@ -273,8 +291,14 @@ function providerFor(state: PipelineState) {
  * de novo tudo o que não está em SUCCESS (documentos, épicos, BDD e histórias).
  * Grava no Dexie a cada mudança, e o texto parcial dos documentos a cada 300 ms.
  */
-export async function generateProject(projectId: string, provider?: Provider): Promise<PipelineState> {
+export async function generateProject(
+  projectId: string,
+  provider?: Provider,
+  options: GenerateOptions = {},
+): Promise<PipelineState> {
+  const { signal, target } = options;
   const state = await loadState(projectId);
+  const settings = options.settings ?? getGenerationSettings(providerIdOf(state));
 
   // Uma fila só para todas as escritas: o parcial nunca passa na frente do resultado final.
   let chain: Promise<void> = Promise.resolve();
@@ -306,16 +330,25 @@ export async function generateProject(projectId: string, provider?: Provider): P
     enqueue(() => saveState(snapshot, undefined, snapshotReasons, true));
   };
 
+  // Antes de tudo: o `retryArtifact` apaga o artefato mesmo com o sinal já cancelado.
+  if (signal?.aborted) return state;
+
   let client: Provider;
   try {
-    client = provider ?? providerFor(state);
+    client = provider ?? providerFor(state, settings);
   } catch (error) {
-    const key = STATUS_KEYS.find((kind) => state.status[kind] !== "SUCCESS");
-    if (!key) throw error;
+    // Ao refazer, a falha vai no artefato pedido; o conteúdo dele fica.
+    const kind = target?.kind ?? STATUS_KEYS.find((k) => state.status[k] !== "SUCCESS");
+    if (!kind) throw error;
     const reason = describeGenerationError(error);
+    const key = target?.epicId ? `${kind}:${target.epicId}` : kind;
     reasons[key] = reason;
     state.errors[key] = reason.title;
-    state.status[key] = "FAILURE";
+    if (kind === "bdd" || kind === "userStories") {
+      for (const epic of state.epics) {
+        if (!target?.epicId || epic.id === target.epicId) epic.status[kind] = "FAILURE";
+      }
+    } else state.status[kind] = "FAILURE";
     save(state);
     await chain;
     return state;
@@ -327,15 +360,21 @@ export async function generateProject(projectId: string, provider?: Provider): P
     onError: ({ key, error }) => {
       reasons[key] = describeGenerationError(error);
     },
+    profile: settings.profile,
+    concurrency: settings.concurrency,
+    signal,
+    extraContext: supportContext(state.support),
     onProgress: (kind, partial, epicId) => {
-      if (epicId || !(DOCUMENT_KINDS as string[]).includes(kind)) return;
+      // No "compact" o parcial é o texto de um campo, não o documento.
+      if (settings.profile === "compact" || epicId || !(DOCUMENT_KINDS as string[]).includes(kind)) return;
       partials.set(kind as DocumentKind, partial);
       timer ??= setTimeout(flushPartials, PROGRESS_FLUSH_MS);
     },
   };
 
   try {
-    await runPipeline(state, opts);
+    if (target) await retryArtifact(state, opts, target.kind, target.epicId);
+    else await runPipeline(state, opts);
   } finally {
     clearTimeout(timer);
     partials.clear();
@@ -356,12 +395,12 @@ export async function resetProjectGeneration(id: string): Promise<void> {
 }
 
 /** JSON versionado do projeto (formato do @tklsn/generation-core). */
-export async function exportProjectJson(projectId: string): Promise<ExportV3> {
+export async function exportProjectJson(projectId: string): Promise<ReturnType<typeof exportProject>> {
   return exportProject(await loadState(projectId), "deck");
 }
 
 /**
- * Lê um export v1, v2 ou v3. O envelope é validado de forma estrita (campo desconhecido é rejeitado); o conteúdo
+ * Lê um export v1 a v4. O envelope é validado de forma estrita (campo desconhecido é rejeitado); o conteúdo
  * passa pelo leitor tolerante, porque o `importProject` do pacote recusaria dados gerados pela 0.1.4.
  */
 function readExport(json: unknown): PipelineState {
@@ -375,22 +414,24 @@ function readExport(json: unknown): PipelineState {
   }
   const version = file?.schemaVersion;
   // Sem versão conhecida o pacote sempre lança (arquivo inválido ou versão não suportada).
-  if (version !== 1 && version !== 2 && version !== 3) importProject(json);
+  if (![1, 2, 3, 4].includes(version)) importProject(json);
 
   // O envelope é conferido como v1, o formato em que o conteúdo é string livre.
   const asText = (value: unknown) => (version !== 1 && isObject(value) ? JSON.stringify(value) : value);
   const map = (list: unknown, fn: (item: Record<string, unknown>) => unknown) =>
     Array.isArray(list) ? list.map((item) => (isObject(item) ? fn(item) : item)) : list;
   const { usage: _usage, ...generation } = file.generation ?? {};
-  // Os campos da v3 saem do envelope; o importProject do fim os valida (e os recusa em arquivo v1 ou v2).
+  // Os campos da v3 e da v4 saem do envelope; o importProject do fim os valida (e os recusa em arquivo mais antigo).
   const { source: _source, support: _support, ...base } = file;
   const story = ({ priority: _priority, progress: _progress, ...rest }: Record<string, unknown>) => rest;
+  const withoutExtras = ({ extras: _extras, ...rest }: Record<string, unknown>) => rest;
   const v1 = {
     ...base,
+    project: isObject(file.project) ? withoutExtras(file.project) : file.project,
     schemaVersion: 1,
     generation: version === 1 ? file.generation : generation,
     artifacts: map(file.artifacts, (a) => ({ ...a, content: asText(a.content) })),
-    epics: map(file.epics, ({ priorities: _priorities, ...e }) => ({
+    epics: map(file.epics, ({ priorities: _priorities, extras: _extras, ...e }) => ({
       ...e,
       ...(e.bdd === undefined ? {} : { bdd: asText(e.bdd) }),
       userStories: map(e.userStories, story),
@@ -402,7 +443,7 @@ function readExport(json: unknown): PipelineState {
     throw new InvalidExportError(envelope.error.message);
   }
 
-  // Sem o conteúdo, o pacote cria o estado (ids novos) e valida o que é próprio da v2 (`usage`).
+  // Sem o conteúdo, o pacote cria o estado (ids novos) e valida o que veio depois da v1.
   const state = importProject({
     ...file,
     artifacts: [],

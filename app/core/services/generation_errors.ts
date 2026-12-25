@@ -59,7 +59,8 @@ export function describeGenerationError(error: unknown): GenerationErrorInfo {
   if (status !== undefined && status >= 500) {
     return { title: t("errorUnavailable"), next: t("errorUnavailableNext") };
   }
-  if (/timed out|timeout/i.test(message)) {
+  // "parou de responder" é o timeout do pacote no meio do stream, com mensagem em português.
+  if (/timed out|timeout|parou de responder/i.test(message)) {
     return { title: t("errorTimeout"), next: t("errorTimeoutNext") };
   }
   if (/connection error|fetch failed|ECONNREFUSED|network/i.test(message)) {

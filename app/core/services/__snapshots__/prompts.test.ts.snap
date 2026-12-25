@@ -1,6 +1,6 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`prompts v1 do generation-core > ordem dos passos e entradas de cada documento 1`] = `
+exports[`prompts v2 do generation-core > ordem dos passos e entradas de cada documento 1`] = `
 [
   [
     "sofia:starter:expand-prompt",
@@ -50,18 +50,25 @@ exports[`prompts v1 do generation-core > ordem dos passos e entradas de cada doc
 ]
 `;
 
-exports[`prompts v1 do generation-core > sofia:starter:epic-map: texto do prompt e tool 1`] = `
+exports[`prompts v2 do generation-core > sofia:starter:epic-map: texto do prompt e tool 1`] = `
 {
   "prompt": "CONTEXTO
 
 COM VÁRIAS PARTES
 
-Descrição de telas de um aplicativo utilizando o seguinte contexto fornecido abaixo nas próximas mensagens.
-As telas, critérios de aceite e outros itens devem ser as mais detalhadas e sua quantidade devem estar alinhadas e fazer sentido de acordo com as funcionalidades e contexto informado.
+Você é um gerente de produto. Divida o projeto descrito acima em épicos que, juntos, cubram todas as funcionalidades e requisitos.
+
+Em cada épico:
+
+- o nome diz qual capacidade do produto ele entrega;
+- a descrição se basta sozinha: quem usa, o que faz, as regras de negócio, os números e os limites que estão no material, porque os cenários e as histórias serão escritos só a partir dela e das funcionalidades;
+- as funcionalidades são específicas e não se repetem em outro épico.
+
+A quantidade de épicos deve fazer sentido para o tamanho do projeto.
 
 Você deve retornar os resultados no seguinte idioma: en
 
-Seja extremamente detalhado e completo em todos os campos. Preencha cada campo com profundidade máxima, use exemplos concretos, evite respostas genéricas ou ilustrativas. Quanto mais informação relevante e específica, melhor. Nao devolva objeto parcial, campos vazios, listas vazias ou apenas o titulo da secao.",
+Seja extremamente detalhado e completo em todos os campos. Preencha cada campo com profundidade máxima, use exemplos concretos, evite respostas genéricas ou ilustrativas. Quanto mais informação relevante e específica, melhor. Não devolva objeto parcial, campos vazios, listas vazias ou apenas o título da seção.",
   "tool": {
     "description": "Criação de épicos",
     "name": "create_epics",
@@ -108,15 +115,17 @@ Seja extremamente detalhado e completo em todos os campos. Preencha cada campo c
 }
 `;
 
-exports[`prompts v1 do generation-core > sofia:starter:expand-prompt: texto do prompt e tool 1`] = `
+exports[`prompts v2 do generation-core > sofia:starter:expand-prompt: texto do prompt e tool 1`] = `
 {
-  "prompt": "Complemente e melhore e devolva a seguinte descrição utilizando o contexto do mercado e desenvolvendo melhor itens como funcionalidades, fluxos e sugestões. Pelo menos 10 funcionalidades devem ser desenvolvidas: CONTEXTO
+  "prompt": "CONTEXTO
 
 COM VÁRIAS PARTES
 
+Complemente e melhore a descrição de projeto acima, considerando o contexto do mercado. Desenvolva melhor as funcionalidades, os fluxos e as sugestões, com pelo menos 10 funcionalidades.
+
 Você deve retornar os resultados no seguinte idioma: en
 
-Seja extremamente detalhado e completo em todos os campos. Preencha cada campo com profundidade máxima, use exemplos concretos, evite respostas genéricas ou ilustrativas. Quanto mais informação relevante e específica, melhor. Nao devolva objeto parcial, campos vazios, listas vazias ou apenas o titulo da secao.",
+Seja extremamente detalhado e completo em todos os campos. Preencha cada campo com profundidade máxima, use exemplos concretos, evite respostas genéricas ou ilustrativas. Quanto mais informação relevante e específica, melhor. Não devolva objeto parcial, campos vazios, listas vazias ou apenas o título da seção.",
   "tool": {
     "description": "Expande e melhora uma descrição de projeto. Todos os campos são obrigatórios — preencha com profundidade máxima. Evite funcionalidades genéricas ('CRUD básico', 'tela de login') sem contexto específico do projeto.",
     "name": "expand_project_description",
@@ -186,26 +195,19 @@ Seja extremamente detalhado e completo em todos os campos. Preencha cada campo c
 }
 `;
 
-exports[`prompts v1 do generation-core > sofia:starter:map-bdd: texto do prompt e tool 1`] = `
+exports[`prompts v2 do generation-core > sofia:starter:map-bdd: texto do prompt e tool 1`] = `
 {
   "prompt": "CONTEXTO
 
 COM VÁRIAS PARTES
-Imagine que você é um arquiteto de software, usando o contexto do JSON acima, preciso dos cenários de um BDD estruturado com o máximo de detalhes que conseguir mapear utilizando o template da mensagem a seguir. 
+
+Você é um analista de qualidade. Escreva os cenários BDD do épico descrito acima, com o máximo de detalhes que conseguir mapear.
+
+Para cada funcionalidade, cubra o caminho principal, os caminhos alternativos e os erros. Em cada cenário, descreva as condições iniciais (Dado), as ações (Quando) e os resultados esperados (Então).
+
 Você deve retornar os resultados no seguinte idioma: en
 
-Funcionalidade: <Nome da funcionalidade>
-- Para <benefício>
-- Como <papel>
-- Eu quero <comportamento>
-
-@<tag>
-<Número do Cenário> - Cenário: <Nome do cenário>
-- Dado <condição>
-- Quando <ação>
-- Então <resultado esperado>
-
-Seja extremamente detalhado e completo em todos os campos. Preencha cada campo com profundidade máxima, use exemplos concretos, evite respostas genéricas ou ilustrativas. Quanto mais informação relevante e específica, melhor. Nao devolva objeto parcial, campos vazios, listas vazias ou apenas o titulo da secao.",
+Seja extremamente detalhado e completo em todos os campos. Preencha cada campo com profundidade máxima, use exemplos concretos, evite respostas genéricas ou ilustrativas. Quanto mais informação relevante e específica, melhor. Não devolva objeto parcial, campos vazios, listas vazias ou apenas o título da seção.",
   "tool": {
     "description": "Gera cenários BDD estruturados e completos. Cada cenário deve ser autocontido e executável — Given/When/Then devem cobrir o contexto completo sem depender de conhecimento implícito.",
     "name": "generate_bdd_scenarios",
@@ -294,58 +296,22 @@ Seja extremamente detalhado e completo em todos os campos. Preencha cada campo c
 }
 `;
 
-exports[`prompts v1 do generation-core > sofia:starter:project-architecture: texto do prompt e tool 1`] = `
+exports[`prompts v2 do generation-core > sofia:starter:project-architecture: texto do prompt e tool 1`] = `
 {
   "prompt": "CONTEXTO
 
 COM VÁRIAS PARTES
-Você é um engenheiro de software encarregado de desenvolver um novo sistema. Sua tarefa é elaborar um Documento de Arquitetura de Software com base no contexto fornecido acima. Irei adicionar cada etapa em uma mensagem diferente, quero me responda seguindo os templates que vou adicionar em cada mensagem. Você deve retornar os resultados no seguinte idioma: en
 
-1. Introdução
-[Descrição da aplicação e propósito do documento]
+Você é um engenheiro de software encarregado de desenvolver o sistema descrito acima. Elabore o documento de arquitetura de software. Cubra:
 
-2. Visão Geral da Arquitetura
-[Explicação da arquitetura geral do sistema]
+- visão geral da arquitetura;
+- componentes do sistema e como eles interagem;
+- interface do usuário, controladores, serviços e banco de dados, com as tecnologias e as responsabilidades de cada um;
+- estratégia de implantação.
 
-3. Diagrama de Componentes
-[Explicações sobre os componentes do sistema e suas interações]
+Você deve retornar os resultados no seguinte idioma: en
 
-4. Interface do Usuário (User Interface - UI)
-* Descrição:
-[Explicação da camada de apresentação do sistema]
-* Tecnologias:
-[Tecnologias utilizadas na interface do usuário]
-* Funcionalidades:
-[Principais funcionalidades e interações da interface do usuário]
-
-5. Controladores (Controllers)
-* Descrição: 
-[Explicação da camada de controle e gerenciamento das requisições]
-* Tecnologias:
-[Tecnologias utilizadas nos controladores]
-* Funcionalidades: 
-[Principais funcionalidades dos controladores]
-
-6. Serviços (Services)
-* Descrição:
-[Explicação da camada de serviços e lógica de negócio]
-* Tecnologias:
-[Tecnologias utilizadas nos serviços]
-* Funcionalidades:
-[Principais funcionalidades dos serviços]
-
-7. Banco de Dados (Database)
-* Descrição:
-[Explicação da camada de persistência de dados]
-* Tecnologias: 
-[Tecnologias utilizadas no banco de dados]
-* Funcionalidades:
-[Principais funcionalidades de armazenamento e consulta de dados]
-
-8. Visão de Implantação
-[Descrição da estratégia de implantação do sistema]
-
-Seja extremamente detalhado e completo em todos os campos. Preencha cada campo com profundidade máxima, use exemplos concretos, evite respostas genéricas ou ilustrativas. Quanto mais informação relevante e específica, melhor. Nao devolva objeto parcial, campos vazios, listas vazias ou apenas o titulo da secao.",
+Seja extremamente detalhado e completo em todos os campos. Preencha cada campo com profundidade máxima, use exemplos concretos, evite respostas genéricas ou ilustrativas. Quanto mais informação relevante e específica, melhor. Não devolva objeto parcial, campos vazios, listas vazias ou apenas o título da seção.",
   "tool": {
     "description": "Gera seção completa do documento de arquitetura de software. Todos os campos são obrigatórios — as decisões arquiteturais devem ser justificadas e os componentes descritos com responsabilidades claras.",
     "name": "generate_architecture_section",
@@ -416,45 +382,25 @@ Seja extremamente detalhado e completo em todos os campos. Preencha cada campo c
 }
 `;
 
-exports[`prompts v1 do generation-core > sofia:starter:project-plan: texto do prompt e tool 1`] = `
+exports[`prompts v2 do generation-core > sofia:starter:project-plan: texto do prompt e tool 1`] = `
 {
   "prompt": "CONTEXTO
 
 COM VÁRIAS PARTES
-Você é um engenheiro de software encarregado de desenvolver um novo sistema. Sua tarefa é elaborar um Plano de Projeto com base no contexto fornecido acima. Irei adicionar cada etapa em uma mensagem diferente, quero me Você deve retornar os resultados no seguinte idioma: en
 
-1. Objetivos do Projeto:
-[...]
+Você é um engenheiro de software encarregado de desenvolver o sistema descrito acima. Elabore o plano do projeto. Cubra:
 
-2. Escopo do Projeto:
-[...]
+- objetivos e escopo;
+- cronograma e recursos necessários;
+- orçamento;
+- riscos;
+- comunicação e partes interessadas;
+- qualidade;
+- gerenciamento de mudanças.
 
-3. Cronograma:
-[em tabelas]
-[...]
+Você deve retornar os resultados no seguinte idioma: en
 
-4. Recursos Necessários:
-[...]
-
-5. Orçamento:
-[...]
-
-6. Riscos:
-[...]
-
-7. Comunicação:
-[...]
-
-8. Qualidade:
-[...]
-
-9. Stakeholders (Partes Interessadas):
-[...]
-
-10. Gerenciamento de Mudanças:
-[...]
-
-Seja extremamente detalhado e completo em todos os campos. Preencha cada campo com profundidade máxima, use exemplos concretos, evite respostas genéricas ou ilustrativas. Quanto mais informação relevante e específica, melhor. Nao devolva objeto parcial, campos vazios, listas vazias ou apenas o titulo da secao.",
+Seja extremamente detalhado e completo em todos os campos. Preencha cada campo com profundidade máxima, use exemplos concretos, evite respostas genéricas ou ilustrativas. Quanto mais informação relevante e específica, melhor. Não devolva objeto parcial, campos vazios, listas vazias ou apenas o título da seção.",
   "tool": {
     "description": "Gera seção completa do plano de projeto. Todos os campos são obrigatórios — o plano deve ser suficientemente detalhado para orientar a execução sem necessidade de refinamento adicional.",
     "name": "generate_project_plan_section",
@@ -515,36 +461,23 @@ Seja extremamente detalhado e completo em todos os campos. Preencha cada campo c
 }
 `;
 
-exports[`prompts v1 do generation-core > sofia:starter:project-scope: texto do prompt e tool 1`] = `
+exports[`prompts v2 do generation-core > sofia:starter:project-scope: texto do prompt e tool 1`] = `
 {
   "prompt": "CONTEXTO
 
 COM VÁRIAS PARTES
-Você é um engenheiro de software encarregado de desenvolver um novo sistema. Sua tarefa é elaborar um Documento de Escopo do Projeto com base no contexto fornecido acima. Irei adicionar cada etapa em uma mensagem diferente, quero me Você deve retornar os resultados no seguinte idioma: en
 
-1. Descrição do Projeto:
-[...]
+Você é um engenheiro de software encarregado de desenvolver o sistema descrito acima. Elabore o documento de escopo do projeto. Cubra:
 
-2. Declaração do Escopo:
-[...]
+- descrição do projeto e declaração do escopo;
+- critérios de aceitação;
+- limites do projeto;
+- entregas e a estrutura analítica do projeto (EAP);
+- restrições e premissas.
 
-3. Critérios de Aceitação:
-[...]
+Você deve retornar os resultados no seguinte idioma: en
 
-4. Limites do Projeto:
-[...]
-
-5. Entregas:
-[em tabelas]
-[...]
-
-6. Restrições e Assunções:
-[...]
-
-7. Estrutura Analítica do Projeto (EAP):
-[...]
-
-Seja extremamente detalhado e completo em todos os campos. Preencha cada campo com profundidade máxima, use exemplos concretos, evite respostas genéricas ou ilustrativas. Quanto mais informação relevante e específica, melhor. Nao devolva objeto parcial, campos vazios, listas vazias ou apenas o titulo da secao.",
+Seja extremamente detalhado e completo em todos os campos. Preencha cada campo com profundidade máxima, use exemplos concretos, evite respostas genéricas ou ilustrativas. Quanto mais informação relevante e específica, melhor. Não devolva objeto parcial, campos vazios, listas vazias ou apenas o título da seção.",
   "tool": {
     "description": "Gera seção completa do documento de escopo do projeto. Todos os campos são obrigatórios — o documento deve ser suficientemente detalhado para alinhar todas as partes envolvidas sem ambiguidade.",
     "name": "generate_project_scope_section",
@@ -605,28 +538,19 @@ Seja extremamente detalhado e completo em todos os campos. Preencha cada campo c
 }
 `;
 
-exports[`prompts v1 do generation-core > sofia:starter:requirement-document: texto do prompt e tool 1`] = `
+exports[`prompts v2 do generation-core > sofia:starter:requirement-document: texto do prompt e tool 1`] = `
 {
   "prompt": "CONTEXTO
 
-COM VÁRIAS PARTES \\nVocê é um engenheiro de software encarregado de desenvolver um novo sistema. Sua tarefa é elaborar o documento de requisitos funcionais e não funcionais para este sistema. Não quero nada ilustrativo, quero o documento para um projeto real. Irei adicionar cada etapa em uma mensagem diferente, quero me Você deve retornar os resultados no seguinte idioma: en
+COM VÁRIAS PARTES
 
-1. Requisitos Funcionais:
-[...]
+Você é um engenheiro de software encarregado de desenvolver o sistema descrito acima. Elabore o documento de requisitos funcionais e não funcionais. O documento é para um projeto real: nada ilustrativo.
 
-2. Requisitos Não Funcionais:
-[...]
+Entre os requisitos não funcionais, cubra também a interface, os atributos de qualidade e as restrições.
 
-3. Requisitos de interface:
-[...]
+Você deve retornar os resultados no seguinte idioma: en
 
-4. Atributos de qualidade
-[...]
-
-5. Restrições
-[...]
-
-Seja extremamente detalhado e completo em todos os campos. Preencha cada campo com profundidade máxima, use exemplos concretos, evite respostas genéricas ou ilustrativas. Quanto mais informação relevante e específica, melhor. Nao devolva objeto parcial, campos vazios, listas vazias ou apenas o titulo da secao.",
+Seja extremamente detalhado e completo em todos os campos. Preencha cada campo com profundidade máxima, use exemplos concretos, evite respostas genéricas ou ilustrativas. Quanto mais informação relevante e específica, melhor. Não devolva objeto parcial, campos vazios, listas vazias ou apenas o título da seção.",
   "tool": {
     "description": "Gera seção completa do documento de requisitos funcionais e não funcionais. Todos os campos são obrigatórios — cada requisito deve ser único, específico, verificável e livre de ambiguidade.",
     "name": "generate_requirements_section",
@@ -716,40 +640,23 @@ Seja extremamente detalhado e completo em todos os campos. Preencha cada campo c
 }
 `;
 
-exports[`prompts v1 do generation-core > sofia:starter:user-stories: texto do prompt e tool 1`] = `
+exports[`prompts v2 do generation-core > sofia:starter:user-stories: texto do prompt e tool 1`] = `
 {
-  "prompt": "Você é um especialista em engenharia ágil e product management. Sua tarefa é escrever user stories detalhadas e bem estruturadas com base na descrição do épico fornecida. As user stories devem ser claras, orientadas ao valor para o usuário e com critérios de aceitação objetivos. Você deve retornar os resultados no seguinte idioma: en
-
-Com base na descrição do épico abaixo, escreva as **User Stories** detalhadas:
-
-CONTEXTO
+  "prompt": "CONTEXTO
 
 COM VÁRIAS PARTES
 
----
+Você é um especialista em engenharia ágil e gestão de produto. Escreva as histórias de usuário necessárias para cobrir completamente o épico descrito acima.
 
-Para cada user story, siga o formato:
+Em cada história:
 
-## US-[N]: [Título da User Story]
+- a descrição segue a forma "Como [tipo de usuário], quero [ação], para que [valor gerado]" e traz as notas técnicas e as dependências relevantes;
+- os critérios de aceitação são objetivos e verificáveis; se houver cenários BDD acima, seja coerente com eles;
+- as subtarefas são os passos de desenvolvimento.
 
-**Como** [tipo de usuário],
-**Quero** [ação ou funcionalidade],
-**Para que** [benefício ou valor gerado].
+Você deve retornar os resultados no seguinte idioma: en
 
-### Critérios de Aceitação
-- [ ] [Critério 1]
-- [ ] [Critério 2]
-- [ ] [Critério N]
-
-### Notas Técnicas
-[Observações técnicas relevantes para o desenvolvimento]
-
-### Dependências
-[Outras user stories ou sistemas dos quais esta depende]
-
-Escreva todas as user stories necessárias para cobrir completamente o épico.
-
-Seja extremamente detalhado e completo em todos os campos. Preencha cada campo com profundidade máxima, use exemplos concretos, evite respostas genéricas ou ilustrativas. Quanto mais informação relevante e específica, melhor. Nao devolva objeto parcial, campos vazios, listas vazias ou apenas o titulo da secao.",
+Seja extremamente detalhado e completo em todos os campos. Preencha cada campo com profundidade máxima, use exemplos concretos, evite respostas genéricas ou ilustrativas. Quanto mais informação relevante e específica, melhor. Não devolva objeto parcial, campos vazios, listas vazias ou apenas o título da seção.",
   "tool": {
     "description": "Criação de histórias de usuário",
     "name": "create_user_stories",
@@ -801,7 +708,7 @@ Seja extremamente detalhado e completo em todos os campos. Preencha cada campo c
 }
 `;
 
-exports[`prompts v1 do generation-core > tools finais de épicos e histórias 1`] = `
+exports[`prompts v2 do generation-core > tools finais de épicos e histórias 1`] = `
 {
   "description": "Criação de épicos",
   "name": "create_epics",
@@ -847,7 +754,7 @@ exports[`prompts v1 do generation-core > tools finais de épicos e histórias 1`
 }
 `;
 
-exports[`prompts v1 do generation-core > tools finais de épicos e histórias 2`] = `
+exports[`prompts v2 do generation-core > tools finais de épicos e histórias 2`] = `
 {
   "description": "Criação de histórias de usuário",
   "name": "create_user_stories",

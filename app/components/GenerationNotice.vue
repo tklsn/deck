@@ -10,6 +10,8 @@ defineProps<{
   status: AIStatus;
   reason?: GenerationErrorInfo;
   stepKey: PipelineKey;
+  /** Página de um épico: a falha é nos cenários ou nas histórias dele. */
+  insideEpic?: boolean;
   saved: string[];
   current: string;
   done: number;
@@ -23,7 +25,9 @@ const skeleton = [300, 640, 610, 630, 420, 0, 240, 640, 590, 360];
 <template>
   <section v-if="status === 'FAILURE'" role="alert" class="mx-7 max-w-[640px] rounded-xl bg-danger-soft p-7">
     <h2 class="flex items-center gap-2.5 text-lg font-bold">
-      <TriangleAlert class="size-4 shrink-0 text-danger-solid" />{{ t(`failed_${stepKey}`) }}
+      <TriangleAlert class="size-4 shrink-0 text-danger-solid" />{{
+        t(insideEpic ? "failedEpicContent" : `failed_${stepKey}`)
+      }}
     </h2>
     <p class="mt-3 text-sm">{{ reason?.title || t("generationFailed") }} {{ reason?.next }}</p>
     <p class="mt-3 text-[13px] text-muted-foreground">
