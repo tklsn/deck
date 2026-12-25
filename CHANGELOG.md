@@ -1,6 +1,22 @@
 # Changelog
 
 
+## v2.3.0
+
+[compare changes](https://github.com/tklsn/deck/compare/v2.2.0...v2.3.0)
+
+### 🚀 Enhancements
+
+- **ia:** Atualiza o generation-core para a 0.5.4 ([c64dcd6](https://github.com/tklsn/deck/commit/c64dcd6))
+
+### 🏡 Chore
+
+- Versiona a configuração do Claude Code ([86279e3](https://github.com/tklsn/deck/commit/86279e3))
+
+### ❤️ Contributors
+
+- Sidney Alex <silvercenturion2@gmail.com>
+
 ## v2.2.0
 
 [compare changes](https://github.com/tklsn/deck/compare/v2.1.1...v2.2.0)

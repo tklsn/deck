@@ -1,6 +1,6 @@
 {
   "name": "@tklsn/deck",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "type": "module",
   "main": "dist-electron/main.js",
   "scripts": {
