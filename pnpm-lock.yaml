@@ -21,8 +21,8 @@ importers:
         specifier: 0.4.0
         version: 0.4.0(bf5bc45cf10d67eb96e9a61ee9617b11)
       '@tklsn/generation-core':
-        specifier: ^0.5.4
-        version: 0.5.4(undici@7.29.1)
+        specifier: ^0.5.5
+        version: 0.5.5(undici@7.29.1)
       '@vueuse/core':
         specifier: ^14.4.0
         version: 14.4.0(vue@3.5.47(typescript@6.0.3))
@@ -1364,8 +1364,8 @@ packages:
     peerDependencies:
       nuxt: '>=4.0.0'
 
-  '@tklsn/generation-core@0.5.4':
-    resolution: {integrity: sha512-V+tebngiYjeMDzhrRZGkJvmQATBoyP3YLpaQbJ3AsjEJNzMwsHn8jEM3LCknyxWOBl13C8PMOXo70VieOmN0KA==, tarball: https://npm.pkg.github.com/download/@tklsn/generation-core/0.5.4/e4d3aa566e51ab47b3ca6fe0e4ecbefa6884aa57}
+  '@tklsn/generation-core@0.5.5':
+    resolution: {integrity: sha512-EAmzRv7wntwWTzeS8ygJHpl73SCZxKdbnyNt8gkwv4OgF1j500XBxGSgrVUDgBYmv8TRKsWWqn3b2WlGFT0nDw==, tarball: https://npm.pkg.github.com/download/@tklsn/generation-core/0.5.5/4b4ec0f0acae834fd78a0b179192c85f0e0e3434}
     engines: {node: '>=20'}
 
   '@types/cacheable-request@6.0.3':
@@ -5207,7 +5207,7 @@ snapshots:
       - vite
       - vue
 
-  '@tklsn/generation-core@0.5.4(undici@7.29.1)':
+  '@tklsn/generation-core@0.5.5(undici@7.29.1)':
     dependencies:
       openai: 7.64.0(undici@7.29.1)(zod@4.6.7)
       zod: 4.6.7

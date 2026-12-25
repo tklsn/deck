@@ -28,11 +28,19 @@ describe("registro de provedores", () => {
   it("os 5 provedores de antes continuam montados como no createProvider do pacote", () => {
     for (const id of ["openai", "anthropic", "openrouter", "ollama", "lmstudio"] as const) {
       const ours = optionsOf(createLLMProvider(id, { apiKey: "k" }));
-      const pkg = optionsOf(createProvider({ provider: id as ProviderName, apiKey: "k" }));
+      const headers = "headers" in PROVIDERS[id] ? PROVIDERS[id].headers : undefined;
+      const pkg = optionsOf(createProvider({ provider: id as ProviderName, apiKey: "k", defaultHeaders: headers }));
       expect(ours.baseURL, id).toBe(pkg.baseURL);
       expect(ours.structuredMode, id).toBe(pkg.structuredMode);
-      expect(ours.defaultHeaders, id).toEqual(pkg.defaultHeaders);
+      expect(ours.defaultHeaders ?? {}, id).toEqual(pkg.defaultHeaders);
     }
+  });
+
+  it("identifica o D.E.C.K no OpenRouter", () => {
+    expect(optionsOf(createLLMProvider("openrouter", { apiKey: "k" })).defaultHeaders).toMatchObject({
+      "HTTP-Referer": "https://github.com/tklsn/deck",
+      "X-Title": "Deck",
+    });
   });
 
   it.each(PROVIDER_IDS.filter((id) => id !== "custom" && id !== "opencodeServer"))(
