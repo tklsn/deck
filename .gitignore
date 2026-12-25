@@ -27,7 +27,3 @@ dist-ssr
 *.sw?
 
 release
-
-# LLMs
-.claude
-.codex
