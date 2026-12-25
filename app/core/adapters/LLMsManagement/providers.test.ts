@@ -228,3 +228,33 @@ describe("raciocínio no Ollama", () => {
     expect(sent.reasoning_effort).toBe(expected);
   });
 });
+
+describe("amostragem do perfil compact", () => {
+  type Sent = { max_tokens?: number; temperature?: number };
+  it.each([
+    ["ollama", true, { max_tokens: 2048, temperature: 0.2 }],
+    ["lmstudio", true, { max_tokens: 2048, temperature: 0.2 }],
+    ["lmstudio", false, {}],
+    ["openai", true, {}],
+    ["custom", true, {}],
+  ] as const)("%s, compact=%s", async (id, compact, expected) => {
+    let sent: Sent = {};
+    const provider = createLLMProvider(id, {
+      compact,
+      baseURL: id === "custom" ? "https://custom.example/v1" : null,
+      fetch: async (_input, init) => {
+        sent = JSON.parse(String(init?.body));
+        return Response.json({
+          id: "x",
+          object: "chat.completion",
+          created: 0,
+          model: "m",
+          choices: [{ index: 0, finish_reason: "stop", message: { role: "assistant", content: "ok" } }],
+        });
+      },
+    });
+    await provider.chat([{ role: "user", content: "oi" }], "m");
+    const { max_tokens, temperature } = sent;
+    expect(JSON.parse(JSON.stringify({ max_tokens, temperature }))).toEqual(expected);
+  });
+});

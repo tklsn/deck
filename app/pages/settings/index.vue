@@ -16,10 +16,13 @@ import {
   getApiKey,
   getBaseUrl,
   getDefaultModel,
+  getGenerationSettings,
   removeApiKey,
   setApiKey,
   setBaseUrl,
   setDefaultModel,
+  setGenerationSettings,
+  type GenerationSettings,
 } from "@/core/services/provider_settings";
 import type { LocalLLMModel } from "@/core/ports/UtilsAndLLMs/LocalLLMModelsPort";
 import { t, providerDescription, providerLabel } from "@/lib/i18n";
@@ -34,6 +37,8 @@ const url = ref("");
 const key = ref("");
 const model = ref("");
 const models = ref<LocalLLMModel[]>([]);
+const profile = ref<GenerationSettings["profile"]>("default");
+const concurrency = ref<number | "">(1);
 const keySaved = ref(false);
 const answered = ref("");
 const showAll = ref(false);
@@ -99,6 +104,7 @@ watch(
     keySaved.value = Boolean(getApiKey(id));
     answered.value = "";
     model.value = getDefaultModel(id);
+    ({ profile: profile.value, concurrency: concurrency.value } = getGenerationSettings(id));
     models.value = [];
   },
   { immediate: true },
@@ -111,6 +117,15 @@ function validUrl(value: string): boolean {
   } catch {
     return false;
   }
+}
+
+// Campo vazio volta ao valor salvo; fora da faixa, vai para o limite mais próximo.
+function clampConcurrency() {
+  concurrency.value =
+    concurrency.value === ""
+      ? getGenerationSettings(selected.value).concurrency
+      : Math.min(8, Math.max(1, Math.round(concurrency.value)));
+  return concurrency.value;
 }
 
 function checkForm(checkCredentials = false) {
@@ -157,6 +172,7 @@ async function save() {
     if (hasKey.value && newKey) await setApiKey(id, newKey);
     if (hasUrl.value) setBaseUrl(id, url.value);
     setDefaultModel(id, model.value);
+    setGenerationSettings(id, { profile: profile.value, concurrency: clampConcurrency() });
     keySaved.value = Boolean(getApiKey(id));
     key.value = "";
     readKeys();
@@ -278,6 +294,38 @@ async function remove() {
             <option v-for="entry in models" :key="entry.id" :value="entry.id">{{ entry.name }}</option>
           </datalist>
         </label>
+
+        <div class="mt-6 grid max-w-[320px] gap-2">
+          <label for="provider-profile" class="text-sm font-bold">{{ t("generationMode") }}</label>
+          <select
+            id="provider-profile"
+            v-model="profile"
+            aria-describedby="provider-profile-hint"
+            class="h-9 rounded-md border border-input bg-card px-3 text-sm outline-none focus:border-primary"
+            :disabled="saving || testing"
+          >
+            <option value="default">{{ t("generationModeDefault") }}</option>
+            <option value="compact">{{ t("generationModeCompact") }}</option>
+          </select>
+        </div>
+        <p id="provider-profile-hint" class="mt-2 text-xs text-muted-foreground">{{ t("generationModeHint") }}</p>
+
+        <div class="mt-6 grid max-w-[320px] gap-2">
+          <label for="provider-concurrency" class="text-sm font-bold">{{ t("concurrency") }}</label>
+          <input
+            id="provider-concurrency"
+            v-model.number="concurrency"
+            type="number"
+            min="1"
+            max="8"
+            step="1"
+            aria-describedby="provider-concurrency-hint"
+            class="h-9 w-24 rounded-md border border-input bg-card px-3 text-sm outline-none focus:border-primary"
+            :disabled="saving || testing"
+            @change="clampConcurrency"
+          />
+        </div>
+        <p id="provider-concurrency-hint" class="mt-2 text-xs text-muted-foreground">{{ t("concurrencyHint") }}</p>
 
         <div class="mt-8 flex flex-wrap items-center gap-4">
           <Button

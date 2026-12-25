@@ -4,7 +4,16 @@ import type { Provider } from "@tklsn/generation-core";
 
 const TIMEOUT_MS = 300_000;
 
-async function call(baseURL: string, password: string, path: string, body?: unknown, fetcher?: typeof fetch) {
+async function call(
+  baseURL: string,
+  password: string,
+  path: string,
+  body?: unknown,
+  fetcher?: typeof fetch,
+  cancel?: AbortSignal,
+) {
+  const timeout = AbortSignal.timeout(TIMEOUT_MS);
+  const signal = cancel ? AbortSignal.any([cancel, timeout]) : timeout;
   const response = await (fetcher ?? fetch)(baseURL + path, {
     method: body ? "POST" : "GET",
     headers: {
@@ -12,9 +21,12 @@ async function call(baseURL: string, password: string, path: string, body?: unkn
       ...(body ? { "Content-Type": "application/json" } : {}),
     },
     body: body ? JSON.stringify(body) : undefined,
-    signal: AbortSignal.timeout(TIMEOUT_MS),
+    signal,
   });
-  const json = await response.json().catch(() => ({}));
+  const json = await response.json().catch(() => {
+    signal.throwIfAborted(); // interrompido no meio do corpo: não é resposta vazia
+    return {};
+  });
   if (!response.ok) {
     // O servidor responde 502 e põe o status do provedor no corpo.
     throw Object.assign(new Error(json.message ?? `HTTP ${response.status}`), {
@@ -31,25 +43,27 @@ export async function listOpenCodeModels(baseURL: string, password: string) {
 }
 
 export function createOpenCodeProvider(baseURL: string, password: string, fetcher?: typeof fetch): Provider {
-  async function generate(prompt: string, model: string): Promise<string> {
+  async function generate(prompt: string, model: string, signal?: AbortSignal): Promise<string> {
     const slash = model.indexOf("/");
     const ref = slash > 0 ? { providerID: model.slice(0, slash), id: model.slice(slash + 1) } : null;
-    const data = await call(baseURL, password, "api/experimental/generate/text", { prompt, model: ref }, fetcher);
+    const body = { prompt, model: ref };
+    const data = await call(baseURL, password, "api/experimental/generate/text", body, fetcher, signal);
     return data.text;
   }
   const flatten = (messages: Parameters<Provider["chat"]>[0]) =>
     messages.map((m) => (m.role === "system" ? m.content : `[${m.role}]\n${m.content}`)).join("\n\n");
 
   return {
-    async chat(messages, model, onChunk) {
-      const text = await generate(flatten(messages), model);
+    async chat(messages, model, onChunk, _onUsage, signal) {
+      const text = await generate(flatten(messages), model, signal);
       onChunk?.(text);
       return text;
     },
-    async chatWithTool(messages, model, tool, onChunk) {
+    async chatWithTool(messages, model, tool, onChunk, _onUsage, signal) {
       const text = await generate(
         `${flatten(messages)}\n\nResponda somente com um objeto JSON válido, sem texto antes ou depois, que siga este JSON Schema:\n${JSON.stringify(tool.parameters)}`,
         model,
+        signal,
       );
       // Modelos às vezes cercam o JSON com ``` ou uma frase.
       const json = text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1) || text;

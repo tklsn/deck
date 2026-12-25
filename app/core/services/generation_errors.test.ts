@@ -22,6 +22,11 @@ describe("describeGenerationError", () => {
     ["limite", http(429), "O provedor limitou as requisições ou o saldo acabou."],
     ["tempo esgotado", new DOMException("signal timed out", "TimeoutError"), "O modelo demorou demais para responder."],
     [
+      "stream parado",
+      new Error("O modelo parou de responder no meio do stream."),
+      "O modelo demorou demais para responder.",
+    ],
+    [
       "saída estruturada",
       http(400, "400 response_format json_schema is not supported"),
       "O modelo não aceita saída estruturada.",

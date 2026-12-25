@@ -62,7 +62,7 @@ Each project is a card with the progress of the six steps, status, provider and 
 
 ![Documents](docs/screenshots/main_project_done.jpeg)
 
-Each artifact is a reading page with a table of contents, copy, download as Markdown and previous/next.
+Each artifact is a reading page with a table of contents, copy, download as Markdown and previous/next. From the project menu you can regenerate a single document, the epics, or an epic's BDD scenarios or user stories. Regenerating a document or the epics also erases and regenerates everything after it.
 
 ---
 
@@ -132,6 +132,8 @@ https://github.com/user-attachments/assets/ff221b8b-78ce-4632-ad83-bd39543690d3
 Models are listed from each provider's own `/models` endpoint, so new models show up without an app update. All providers speak the OpenAI-compatible Chat Completions API through `@tklsn/generation-core`, except OpenCode on this machine, which uses the server's experimental text generation endpoint (no streaming).
 
 Note: calling OpenCode Zen directly currently fails inside the desktop app because of a CORS preflight on the service side. Use OpenCode on this machine instead.
+
+Each provider has two generation settings in the Settings page. **Mode** is `default` (one document per request) or `compact` (one field per request, useful for small local models; local servers get a 2048-token output limit in this mode). **Parallel epic steps** (1 to 8) sets how many epics are generated at once: local servers, custom URLs and OpenCode default to 1, the others to 4.
 
 Bring your own API key. Keys are encrypted with the OS keychain via Electron's `safeStorage`.
 

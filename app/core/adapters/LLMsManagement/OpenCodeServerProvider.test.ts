@@ -33,4 +33,19 @@ describe("OpenCode neste computador", () => {
     });
     await expect(provider.chat([{ role: "user", content: "oi" }], "a/b")).rejects.toMatchObject({ status: 429 });
   });
+
+  it("cancelar pelo sinal interrompe o pedido", async () => {
+    const provider = createLLMProvider("opencodeServer", {
+      fetch: (_input, init) =>
+        new Promise((_, reject) => init!.signal!.addEventListener("abort", () => reject(init!.signal!.reason))),
+    });
+    const controller = new AbortController();
+    const tool = { name: "t", parameters: { type: "object" } };
+    const pending = [
+      provider.chat([{ role: "user", content: "oi" }], "a/b", undefined, undefined, controller.signal),
+      provider.chatWithTool([{ role: "user", content: "oi" }], "a/b", tool, undefined, undefined, controller.signal),
+    ];
+    controller.abort();
+    for (const request of pending) await expect(request).rejects.toMatchObject({ name: "AbortError" });
+  });
 });

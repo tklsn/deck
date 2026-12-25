@@ -2,7 +2,14 @@ import Dexie, { type EntityTable } from "dexie";
 import type { AIStatus } from "../domain/AIStatus";
 import type { GenerationErrorInfo } from "../domain/GenerationErrorInfo";
 import type { TaskStatus } from "../domain/TaskStatus";
-import type { DecisionSupport, EpicPriority, ProjectSource, StoryPriority } from "@tklsn/generation-core";
+import type {
+  DecisionSupport,
+  Epic,
+  EpicPriority,
+  PipelineState,
+  ProjectSource,
+  StoryPriority,
+} from "@tklsn/generation-core";
 
 export interface StarterProjectRecord {
   id: string;
@@ -23,6 +30,8 @@ export interface StarterProjectRecord {
   support?: DecisionSupport;
   /** App e projeto de onde veio. */
   source?: ProjectSource;
+  /** Passos criados por outro app: o D.E.C.K não os gera, só devolve na exportação. */
+  extras?: PipelineState["extras"];
   createdAt?: Date;
   updatedAt?: Date;
 }
@@ -50,6 +59,7 @@ export interface StarterProjectEpicRecord {
   features?: string[];
   bdd?: string;
   priorities?: EpicPriority[];
+  extras?: Epic["extras"];
   createdAt?: Date;
   updatedAt?: Date;
 }

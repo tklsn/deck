@@ -58,6 +58,7 @@ export default {
   failed_projectScope: "O escopo não foi gerado",
   failed_projectArchitecture: "A arquitetura não foi gerada",
   failed_epics: "Os épicos não foram gerados",
+  failedEpicContent: "Parte deste épico não foi gerada",
   stillSaved: "Já está salvo: {list}.",
   openProviders: "Abrir Provedores de IA",
   epicsSummary: "{epics} épicos · {stories} histórias · {scenarios} cenários",
@@ -220,6 +221,29 @@ export default {
   },
 
   stopGeneration: "Parar geração",
+  stoppingGeneration: "Parando a geração…",
+  stopError: "Não foi possível parar a geração.",
+  tokensUsed: "Tokens: {input} de entrada · {output} de saída",
+  generationMode: "Modo de geração",
+  generationModeDefault: "Padrão: um documento por chamada",
+  generationModeCompact: "Compacto: um campo por chamada",
+  generationModeHint:
+    "Use o compacto com modelos locais pequenos. Num modelo na nuvem, ele gasta mais tokens sem ganho claro.",
+  concurrency: "Etapas dos épicos em paralelo (1 a 8)",
+  concurrencyHint:
+    "Servidores locais costumam atender uma por vez. Um número alto pode esbarrar no limite de requisições do provedor.",
+  redoDocument: "Gerar este documento de novo",
+  redoEpics: "Gerar os épicos de novo",
+  redoScenarios: "Gerar os cenários BDD de novo",
+  redoStories: "Gerar as histórias de usuário de novo",
+  redoTitle: "Gerar de novo: {name}?",
+  redoDocumentWarning:
+    "Apaga este documento, todos os documentos seguintes e todos os épicos, com os cenários e as histórias.",
+  redoEpicsWarning: "Apaga todos os épicos, com todos os cenários e histórias.",
+  redoScenariosWarning:
+    "Substitui só os cenários BDD deste épico. As histórias continuam como estão, mesmo tendo sido baseadas nos cenários antigos.",
+  redoStoriesWarning: "Substitui as histórias deste épico, inclusive o andamento marcado nelas.",
+  confirmRedo: "Gerar de novo",
   documentNavigation: "Navegar entre documentos",
   deleteError: "Não foi possível apagar o projeto.",
   changeModelDescription: "Escolha o provedor e o modelo para as próximas etapas.",

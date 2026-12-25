@@ -12,8 +12,10 @@ import {
   Download,
   Ellipsis,
   FileCode,
+  LoaderCircle,
   Share2,
 } from "@lucide/vue";
+import ArtifactRedoDialog, { type RedoRequest } from "@/components/ArtifactRedoDialog.vue";
 import ProjectDeleteDialog from "@/components/ProjectDeleteDialog.vue";
 import ProjectModelDialog from "@/components/ProjectModelDialog.vue";
 import StatusBadge from "#fobos-components/StatusBadge.vue";
@@ -43,7 +45,7 @@ import type { AIStatus } from "@/core/domain/AIStatus";
 import { formatFeature, parseFeatures } from "@/lib/gherkin";
 import { pipeline, documents, statuses } from "@/lib/pipeline";
 import { downloadJson, downloadText } from "@/lib/utils";
-import { providerLabel, t } from "@/lib/i18n";
+import { locale, providerLabel, t, type MessageKey } from "@/lib/i18n";
 
 definePageMeta({ layout: false, key: (route) => String("id" in route.params ? route.params.id : "") });
 
@@ -72,6 +74,7 @@ const data = useLiveQuery(async () => {
         epic,
         stories,
         state,
+        phases: status,
         scenarioCount: parseFeatures(epic.bdd).reduce((total, feature) => total + feature.scenarios.length, 0),
       };
     }),
@@ -137,11 +140,50 @@ const dots = {
 } as const;
 const feedback = ref("");
 const modelDialog = ref(false);
+const redoing = ref<RedoRequest>();
+const stopping = ref(false);
+// Só o que já terminou, bem ou mal, pode ser gerado de novo.
+const redoItems = computed(() => {
+  const items: (RedoRequest & { label: MessageKey })[] = [];
+  const add = (current: AIStatus | undefined, label: MessageKey, name: string, target: RedoRequest["target"]) => {
+    if (current === "SUCCESS" || current === "FAILURE") items.push({ label, name, target });
+  };
+  if (activeDocument.value) {
+    const { key, label } = activeDocument.value;
+    add(status.value?.[key], "redoDocument", t(label), { kind: key });
+  } else if (activeEpic.value) {
+    const { epic, phases } = activeEpic.value;
+    add(phases?.bdd, "redoScenarios", epic.name, { kind: "bdd", epicId: epic.id });
+    add(phases?.userStories, "redoStories", epic.name, { kind: "userStories", epicId: epic.id });
+  } else if (inEpics.value && !path.value[1]) {
+    add(status.value?.epics, "redoEpics", t("epics"), { kind: "epics" });
+  }
+  return items;
+});
+const usage = computed(() => {
+  const value = project.value?.usage;
+  return (
+    value &&
+    t("tokensUsed", {
+      input: value.inputTokens.toLocaleString(locale),
+      output: value.outputTokens.toLocaleString(locale),
+    })
+  );
+});
 const deleting = ref<StarterProjectRecord>();
 const { exportProject } = useProjectExport();
 
 useEventListener("keydown", (event: KeyboardEvent) => {
-  if (!markdown.value || !event.ctrlKey || !event.altKey || event.repeat || modelDialog.value || deleting.value) return;
+  if (
+    !markdown.value ||
+    !event.ctrlKey ||
+    !event.altKey ||
+    event.repeat ||
+    modelDialog.value ||
+    deleting.value ||
+    redoing.value
+  )
+    return;
   if (event.code === "KeyC") {
     event.preventDefault();
     void copy(markdown.value);
@@ -162,6 +204,18 @@ async function copy(value: string) {
     feedback.value = t("copied");
   } catch {
     feedback.value = t("copyError");
+  }
+}
+
+async function stop() {
+  if (stopping.value) return;
+  stopping.value = true;
+  try {
+    await stopProjectGeneration(id);
+  } catch {
+    feedback.value = t("stopError");
+  } finally {
+    stopping.value = false;
   }
 }
 
@@ -260,6 +314,7 @@ async function exportMarkdown() {
                   .join(" · ")
               }}
             </p>
+            <p v-if="usage" class="text-[11px] text-muted-foreground">{{ usage }}</p>
             <button type="button" class="text-[11px] text-primary hover:underline" @click="modelDialog = true">
               {{ t("changeModel") }}
             </button>
@@ -278,14 +333,15 @@ async function exportMarkdown() {
         <template v-if="project">
           <span id="deck-toc" class="contents" />
           <Button
-            v-if="busy"
+            v-if="busy || stopping"
             variant="ghost"
             size="iconSm"
-            :aria-label="t('stopGeneration')"
-            :title="t('stopGeneration')"
-            @click="stopProjectGeneration(id)"
+            :disabled="stopping"
+            :aria-label="t(stopping ? 'stoppingGeneration' : 'stopGeneration')"
+            :title="t(stopping ? 'stoppingGeneration' : 'stopGeneration')"
+            @click="stop"
             class="[&_svg]:size-4"
-            ><CircleStop
+            ><LoaderCircle v-if="stopping" class="animate-spin" /><CircleStop v-else
           /></Button>
           <Button
             v-if="markdown"
@@ -341,6 +397,13 @@ async function exportMarkdown() {
               /></Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
+              <DropdownMenuItem
+                v-for="item in redoItems"
+                :key="item.target.kind"
+                :disabled="busy"
+                @select="redoing = item"
+                >{{ t(item.label) }}</DropdownMenuItem
+              >
               <DropdownMenuItem @select="exportFile()">{{ t("exportProject") }}</DropdownMenuItem>
               <DropdownMenuItem @select="exportMarkdown">{{ t("exportMarkdown") }}</DropdownMenuItem>
               <DropdownMenuItem @select="deleting = project">{{ t("deleteProject") }}</DropdownMenuItem>
@@ -360,6 +423,7 @@ async function exportMarkdown() {
             :status="activeStatus"
             :reason="reason"
             :step-key="step.key"
+            :inside-epic="Boolean(activeEpic)"
             :saved="
               pipeline.filter(({ key }) => status?.[key] === 'SUCCESS').map(({ label }) => t(label).toLowerCase())
             "
@@ -423,6 +487,7 @@ async function exportMarkdown() {
       </div>
       <ProjectModelDialog v-if="project" v-model:open="modelDialog" :project="project" />
       <ProjectDeleteDialog v-model="deleting" redirect />
+      <ArtifactRedoDialog v-model="redoing" :project-id="id" />
     </main>
   </div>
 </template>
