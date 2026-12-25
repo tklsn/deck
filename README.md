@@ -183,7 +183,7 @@ pnpm run app:dir        # unpacked app in release/, to try it without installing
 **Release a new version:**
 
 ```bash
-pnpm run release        # bumps version, generates changelog, pushes tag
+pnpm run release        # on main: bumps version, generates changelog, pushes commit and tag
 ```
 
 Source lives in `app/` (Nuxt layout: `pages/`, `layouts/`, `plugins/`, `components/`, and `core/` for ports, adapters and services).

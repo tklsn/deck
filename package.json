@@ -13,7 +13,7 @@
     "app:dir": "pnpm run build:web && pnpm run build:main && electron-builder --dir",
     "app:dist": "pnpm run build",
     "changelog": "changelogen",
-    "release": "changelogen --release && git push && git push origin \"v$(node -p 'require(\"./package.json\").version')\" --force",
+    "release": "git switch main && git pull --ff-only --tags && changelogen --release --clean --no-github && git push --atomic origin main \"v$(node -p 'require(\"./package.json\").version')\" && changelogen gh release",
     "test": "vitest run",
     "postinstall": "nuxt prepare",
     "lint": "oxlint",
