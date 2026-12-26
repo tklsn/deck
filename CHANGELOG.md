@@ -1,6 +1,26 @@
 # Changelog
 
 
+## v2.3.2
+
+[compare changes](https://github.com/tklsn/deck/compare/v2.3.1...v2.3.2)
+
+### 📖 Documentation
+
+- Remove o e-mail do changelog ([0f4bad2](https://github.com/tklsn/deck/commit/0f4bad2))
+
+### 🏡 Chore
+
+- Atualiza o generation-core para a 0.5.5 ([fcad131](https://github.com/tklsn/deck/commit/fcad131))
+
+### 🤖 CI
+
+- `pnpm release` usa sempre a main ([0d47daf](https://github.com/tklsn/deck/commit/0d47daf))
+
+### ❤️ Contributors
+
+- Sidney Alex <silvercenturion2@gmail.com>
+
 ## v2.3.1
 
 [compare changes](https://github.com/tklsn/deck/compare/v2.3.0...v2.3.1)
