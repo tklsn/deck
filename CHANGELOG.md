@@ -19,7 +19,7 @@
 
 ### ❤️ Contributors
 
-- Sidney Alex <silvercenturion2@gmail.com>
+- Sidney Alex ([@silvercent011](https://github.com/silvercent011))
 
 ## v2.3.1
 
